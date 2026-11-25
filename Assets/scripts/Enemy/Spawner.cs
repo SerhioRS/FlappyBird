@@ -8,6 +8,13 @@ public class Spawner : MonoBehaviour
 
     private float _timer;
 
+    private Player _player;
+
+    private void Awake()
+    {
+        _player = FindAnyObjectByType<Player>();
+    }
+
     private void Update()
         {
             _timer += Time.deltaTime;
@@ -21,6 +28,8 @@ public class Spawner : MonoBehaviour
     private float RandOffset() {
         return Random.Range(-_randomOffset, _randomOffset);
     }
+
+    
 
     private void Spawn() {
         Vector3 pos = transform.position;

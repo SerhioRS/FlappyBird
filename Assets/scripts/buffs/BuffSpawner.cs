@@ -20,6 +20,7 @@ public class BuffSpawner : MonoBehaviour
         Instantiate(_buffPrefab, pos, Quaternion.identity);
 
         _buffPrefab.GetComponent<Buffs>().SetStartScore(Random.Range(_minScoreRange, _maxScoreRange)); 
+        
    }
 
    private void Update() {

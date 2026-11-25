@@ -2,11 +2,12 @@ using UnityEngine;
 
 public class Enemy : MonoBehaviour
 {
-    [SerializeField] private float _moveSpeed, _damage, _hitPoints = 3;
+    [SerializeField] private float _moveSpeed, _damage, _hitPoints = 3, attackInterval = 1.4f;
     private Transform _targetPoint;
     private Rigidbody _rb;
 
     public float Damage => _damage;
+    public float AttackInterval => attackInterval;
 
     private void Awake()
     {
@@ -29,11 +30,10 @@ public class Enemy : MonoBehaviour
         _hitPoints -= damage;
 
         if(_hitPoints <= 0 ){
-                Destroy(gameObject);
+            Destroy(gameObject);
         }
     }
 
-    
     private void OnTriggerEnter(Collider other)
     {
         if (other.gameObject.TryGetComponent<Bullet>(out Bullet bullet)) {

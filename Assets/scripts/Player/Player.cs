@@ -19,7 +19,11 @@ public class Player : MonoBehaviour
         if (unit != null) _units.Add(unit);
     }
 
-    public void RemoveUnit(Unit unit) => _units.Remove(unit);
+    public void RemoveUnit(Unit unit)
+    {
+        _units.Remove(unit);
+        Destroy(unit.gameObject); 
+    }
 
     public void RemoveUnits(int count) => UnitManager.DestroyUnits(_units, count);
 

@@ -11,7 +11,7 @@ public class Unit : MonoBehaviour
             GameEvents.RaiseUnitDied(this);
         }
     }
-    
+
     void OnCollisionEnter(Collision other)
     {
         if(other.gameObject.TryGetComponent<Enemy>(out Enemy enemy)) {
