@@ -27,19 +27,19 @@ public class Enemy : MonoBehaviour
 
     private void TakeDamage(float damage) {
         _hitPoints -= damage;
+
+        if(_hitPoints <= 0 ){
+                Destroy(gameObject);
+        }
     }
 
     
-    private void OnCollisionEnter(Collision other)
+    private void OnTriggerEnter(Collider other)
     {
         if (other.gameObject.TryGetComponent<Bullet>(out Bullet bullet)) {
             Destroy(bullet.gameObject);
 
             TakeDamage(bullet.Damage);
-
-            if(_hitPoints <= 0 ){
-                Destroy(gameObject);
-            }
         }
     }
 }

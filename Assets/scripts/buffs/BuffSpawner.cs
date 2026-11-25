@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class BuffSpawner : MonoBehaviour
 {
-   [SerializeField] private Buffs _buffPrefab;
+   [SerializeField] private Buff _buffPrefab;
    [SerializeField] private float _spawnIntervalRange = 10f, 
     _interval = 3f, _spawnPointRangeX = 2f; 
 
