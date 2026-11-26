@@ -1,45 +1,51 @@
+using System;
+using Game.Configs;
+using Game.Core;
+using Game.Units;
 using UnityEngine;
 
-public class Enemy : MonoBehaviour
+namespace Game.Enemy
 {
-    [SerializeField] private float _moveSpeed, _damage, _hitPoints = 3, attackInterval = 1.4f;
-    private Transform _targetPoint;
-    private Rigidbody _rb;
-
-    public float Damage => _damage;
-    public float AttackInterval => attackInterval;
-
-    private void Awake()
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class Enemy : MonoBehaviour, IDamageable
     {
-        _rb = GetComponent<Rigidbody>();
-    }
+        [SerializeField] private EnemyConfig _config;
 
-    private void FixedUpdate()
-    {
-        if (_targetPoint == null) return;
+        private Rigidbody _rb;
+        private Transform _target;
+        private float _hitPoints;
 
-        Vector3 direction = (_targetPoint.position - transform.position).normalized;
-        _rb.MovePosition(transform.position + direction * _moveSpeed * Time.fixedDeltaTime);
-    }
+        public event Action<Enemy> Died;
 
-    public void SetTarget(Transform target) {
-        _targetPoint = target;
-    }
+        private void Awake() => _rb = GetComponent<Rigidbody>();
 
-    private void TakeDamage(float damage) {
-        _hitPoints -= damage;
-
-        if(_hitPoints <= 0 ){
-            Destroy(gameObject);
+        public void Init(Transform target)
+        {
+            _target = target;
+            _hitPoints = _config.HitPoints;
         }
-    }
 
-    private void OnTriggerEnter(Collider other)
-    {
-        if (other.gameObject.TryGetComponent<Bullet>(out Bullet bullet)) {
-            Destroy(bullet.gameObject);
+        public void TakeDamage(float amount)
+        {
+            _hitPoints -= amount;
 
-            TakeDamage(bullet.Damage);
+            if (_hitPoints <= 0f) Died?.Invoke(this);
+        }
+
+        private void FixedUpdate()
+        {
+            if (_target == null) return;
+
+            Vector3 direction = (_target.position - transform.position).normalized;
+            _rb.MovePosition(transform.position + direction * _config.MoveSpeed * Time.deltaTime);
+        }
+
+        private void OnCollisionEnter(Collision other)
+        {
+            if(other.gameObject.TryGetComponent<Unit>(out Unit unit))
+            {
+                unit.TakeDamage(_config.ContactDamage);
+            }            
         }
     }
 }
