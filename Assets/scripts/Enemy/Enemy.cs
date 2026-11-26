@@ -14,6 +14,7 @@ namespace Game.Enemy
         private Rigidbody _rb;
         private Transform _target;
         private float _hitPoints;
+        private float _targetOffsetX;
 
         public event Action<Enemy> Died;
 
@@ -23,6 +24,7 @@ namespace Game.Enemy
         {
             _target = target;
             _hitPoints = _config.HitPoints;
+            _targetOffsetX = _config.TargetOffsetX;
         }
 
         public void TakeDamage(float amount)
@@ -35,8 +37,11 @@ namespace Game.Enemy
         private void FixedUpdate()
         {
             if (_target == null) return;
+            
+            Vector3 targetPos = _target.position;
+            targetPos.x -= _targetOffsetX;
 
-            Vector3 direction = (_target.position - transform.position).normalized;
+            Vector3 direction = (targetPos - transform.position).normalized;
             _rb.MovePosition(transform.position + direction * _config.MoveSpeed * Time.deltaTime);
         }
 
