@@ -28,7 +28,7 @@ Transform:
   m_GameObject: {fileID: 1786988845724128347}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.175, z: 0}
+  m_LocalPosition: {x: 0, y: 0.159, z: 0}
   m_LocalScale: {x: 0.28, y: 0.19451399, z: 0.25860602}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -125,6 +125,7 @@ GameObject:
   - component: {fileID: 2988855223231217676}
   - component: {fileID: 7163675029717439956}
   - component: {fileID: 7312878631178840093}
+  - component: {fileID: 8835367132686201251}
   m_Layer: 0
   m_Name: enemy
   m_TagString: Untagged
@@ -141,7 +142,7 @@ Transform:
   m_GameObject: {fileID: 5460682293888133189}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -13.953, y: -0.333, z: 10.18}
+  m_LocalPosition: {x: -13.629957, y: 0.578, z: 11.302235}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -187,4 +188,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c76c4cf3af3cd6b4887149d346105c9b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  _moveSpeed: 1
+  _moveSpeed: 2
+  _damage: 3
+  _hitPoints: 40
+--- !u!65 &8835367132686201251
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5460682293888133189}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.25592518, y: 0.34093726, z: 0.22302052}
+  m_Center: {x: -0.01711893, y: 0.1707018, z: 0}

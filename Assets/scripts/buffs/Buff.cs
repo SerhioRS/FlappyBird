@@ -2,23 +2,18 @@ using UnityEngine;
 
 public class Buff : MonoBehaviour
 {
-
-   private void OnTriggerEnter(Collider other)
-{
-    if (other.gameObject.TryGetComponent<Bullet>(out Bullet bullet))
+    private void OnTriggerEnter(Collider other)
     {
-        Destroy(bullet.gameObject);
-        FindFirstObjectByType<Buffs>()?.IncrementScore();
-    }
-
-    if (other.gameObject.TryGetComponent<Unit>(out Unit unit))
-    {
-        Buffs buffs = FindFirstObjectByType<Buffs>();
-       
-        if (buffs != null)
+        if (other.gameObject.TryGetComponent<Bullet>(out Bullet bullet))
         {
-            unit.Spawn(unit.transform, buffs.CurrentScore);
+            Destroy(bullet.gameObject);
+            GameEvents.ChangeScore(+1);
+        }
+
+        if (other.gameObject.TryGetComponent<Unit>(out Unit unit))
+        {    
+            GameEvents.RaiseUnitPickedUp(unit);
+            Destroy(gameObject);
         }
     }
-}
 }

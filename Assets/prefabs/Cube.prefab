@@ -126,10 +126,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ea1c2831b6c8504482ae23a0f4fcde7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Buffs
-  _currentScore: 0
-  _startScore: 0
+  _startScore: -2
   _moveSpeed: 2
-  Player: {fileID: 0}
+  _unitPrefab: {fileID: 2474889968003925311, guid: a435ac3648238a243962b6f86f0aeb8a, type: 3}
 --- !u!114 &6027834524389629269
 MonoBehaviour:
   m_ObjectHideFlags: 0
