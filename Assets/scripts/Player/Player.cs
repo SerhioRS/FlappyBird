@@ -1,58 +1,25 @@
-using System.Collections.Generic;
 using UnityEngine;
+using Game.Configs;
 
-public class Player : MonoBehaviour
+namespace Game.Player
 {
-    [SerializeField] private float _moveSpeed = 2f;
-    [SerializeField] private int _maxUnitsCount = 15;
-    public int MaxUnitsCount => _maxUnitsCount;
-    private Rigidbody  _rb;
-    private Controller _contrtoller;
-    private readonly List<Unit> _units = new();
-    public IReadOnlyList<Unit> Units => _units;
-
-    public static Transform PlayerTransform;
-
-    public void AddUnit(Unit unit)
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class Player : MonoBehaviour
     {
-        if (_units.Count == _maxUnitsCount) return;
-        if (unit != null) _units.Add(unit);
+        [SerializeField] private Rigidbody _rb;
+        [SerializeField] private PlayerConfig _config;
+
+        private IPlayerInput _input;
+
+        public void Init(IPlayerInput input) => _input = input;
+
+        private void FixedUpdate()
+        {
+            if (_input == null) return;
+
+            Vector3 velocity = _rb.linearVelocity;
+            velocity.z = _input.Horizontal * _config.MoveSpeed;
+            _rb.linearVelocity = velocity;
+        }
     }
-
-    public void RemoveUnit(Unit unit)
-    {
-        _units.Remove(unit);
-        Destroy(unit.gameObject); 
-    }
-
-    public void RemoveUnits(int count) => UnitManager.DestroyUnits(_units, count);
-
-    private void OnEnable()
-    {
-        GameEvents.UnitDied += RemoveUnit;
-        GameEvents.UnitsRemovalRequested += RemoveUnits;
-    }
-
-    private void OnDisable()
-    {
-        GameEvents.UnitDied -= RemoveUnit;   
-        GameEvents.UnitsRemovalRequested -= RemoveUnits;     
-    }
-
-
-    private void Awake() {
-        _contrtoller = GetComponent<Controller>();
-        _rb = GetComponent<Rigidbody>();    
-    }
-
-    private void Start()
-    {
-        PlayerTransform = transform;
-    }
-
-    private void FixedUpdate() {
-         Vector3 velocity = Vector3.forward * _contrtoller.Horizontal * _moveSpeed;
-        _rb.linearVelocity = new Vector3(_rb.linearVelocity.x, _rb.linearVelocity.y, velocity.z);
-    }
-
 }

@@ -1,21 +1,21 @@
+using System;
+using Game.Configs;
+using Game.Core;
 using UnityEngine;
 
-public class Unit : MonoBehaviour
+namespace Game.Units
 {
-    [SerializeField] private float _hitPoints = 3;
-    public void Damage(float damage)
+    [RequireComponent(typeof(Collider))]
+    public sealed class Unit : MonoBehaviour, IDamageable
     {
-        _hitPoints -= damage;
-        if (_hitPoints <= 0)
+        [SerializeField] private UnitConfig _config;
+        private float _hitPoints;
+        public event Action<Unit> Died;
+        private void OnEnable() => _hitPoints = _config.HitPoints;
+        public void TakeDamage(float amount)
         {
-            GameEvents.RaiseUnitDied(this);
-        }
-    }
-
-    void OnCollisionEnter(Collision other)
-    {
-        if(other.gameObject.TryGetComponent<Enemy>(out Enemy enemy)) {
-            Damage(enemy.Damage);
+            _hitPoints -= amount;
+            if(_hitPoints <= 0) Died?.Invoke(this);
         }
     }
 }

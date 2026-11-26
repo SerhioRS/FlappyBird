@@ -1,0 +1,12 @@
+using UnityEngine;
+
+namespace Game.Configs
+{
+    [CreateAssetMenu(menuName = "Game/Enemy Config", fileName = "EnemyConfig")]
+    public sealed class EnemyConfig : ScriptableObject
+    {
+        [field: SerializeField, Min(0f)] public float MoveSpeed { get; private set; } = 1.5f;
+        [field: SerializeField, Min(1f)] public float HitPoints { get; private set; } = 3f;
+        [field: SerializeField, Min(0f)] public float ContactDamage { get; private set; } = 1f;
+    }
+}

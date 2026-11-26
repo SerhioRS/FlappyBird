@@ -188,9 +188,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c76c4cf3af3cd6b4887149d346105c9b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  _moveSpeed: 2
-  _damage: 3
-  _hitPoints: 40
+  _config: {fileID: 11400000, guid: a9e9c51d173573249989bab83827cea7, type: 2}
 --- !u!65 &8835367132686201251
 BoxCollider:
   m_ObjectHideFlags: 0
