@@ -1,4 +1,4 @@
-using System;
+
 using System.Collections.Generic;
 using Game.Configs;
 using Game.Core;
@@ -12,7 +12,8 @@ namespace Game.Player
         [SerializeField] private Unit _unitPrefab;
         [SerializeField] private PlayerConfig _playerConfig;
         [SerializeField] private Transform _unitsParent;
-        [SerializeField] private Vector3 _spawnerOffset;
+        [SerializeField] private Vector3 _firstSpawnOffset = new(0.3f, 0, 0.4f);
+        [SerializeField] private UnitConfig _unitConfig;
 
         private readonly List<Unit> _units = new();
         private PrefabPool<Unit> _pool;
@@ -27,17 +28,59 @@ namespace Game.Player
             _pool = new PrefabPool<Unit>(_unitPrefab, parent);
         }
 
+        private bool IsFree(Vector3 position, float minDist)
+        {
+            float minSqr = minDist * minDist;
+            
+            for (int i = 0; i < _units.Count; i++)
+            {
+                Vector3 delta = _units[i].transform.position - position;
+                delta.y = 0f;
+
+                if (delta.sqrMagnitude < minSqr)
+                {
+                    return false;
+                }
+            }
+            return true;
+        } 
+
+        private Vector3 FindFreePosition(Vector3 origin)
+        {
+            if(_units.Count == 0) return origin + _firstSpawnOffset;
+
+            Vector3 lastUnitInListVector = _units[^1].transform.position;
+            float mindDist = _unitConfig.UnitRadius * 2;
+
+            for (int attempt = 0; attempt < _unitConfig.PlacementAttempts; attempt ++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2);
+                float dist = Random.Range(mindDist, _unitConfig.SearchRadius);
+
+                Vector3 candidate = lastUnitInListVector + new Vector3(
+                    Mathf.Cos(angle) * dist,
+                    0f,
+                    Mathf.Sin(angle) * dist
+                );
+
+                if (IsFree(candidate, mindDist)) return candidate;
+            }
+
+            Debug.LogWarning($"[${nameof(UnitService)}] not found free point of ${_unitConfig.PlacementAttempts} attempts.", this);
+
+            return lastUnitInListVector + new Vector3(mindDist, 0f, 0f);    
+        }
+
         public Unit Spawn(Vector3 position)
         {
             if(Count >= Max) return null;
+            if (_unitPrefab == null)
+            {
+                Debug.Log($"[${nameof(UnitService)}] Unit prefab not init");
+                return null;
+            }
 
-            _spawnerOffset.z = UnityEngine.Random.Range(-_spawnerOffset.z, _spawnerOffset.z);
-            _spawnerOffset.x = UnityEngine.Random.Range(-_spawnerOffset.x, _spawnerOffset.x);
-
-            Vector3 pos = position;
-
-            pos.z = _spawnerOffset.z;
-            pos.x = _spawnerOffset.x;
+            Vector3 pos = FindFreePosition(position);
 
             Unit unit = _pool.Get();
             unit.transform.position = pos;
