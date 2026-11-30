@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: EnemyConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.EnemyConfig
   <MoveSpeed>k__BackingField: 1
-  <HitPoints>k__BackingField: 3
+  <HitPoints>k__BackingField: 40
   <ContactDamage>k__BackingField: 3
   <TargetOffsetX>k__BackingField: 0.6
   <PlayerFindRadius>k__BackingField: 5

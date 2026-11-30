@@ -17,11 +17,13 @@ namespace Game.Units
         private void OnEnable() => _hitPoints = _config.HitPoints;
         private float _detectRadius;
         private Enemy.Enemy _currentTarget;
+        private Quaternion _defaultRotate;
 
 
         public void Awake()
         {
             _detectRadius = _config.FindEnemyRadius * _config.FindEnemyRadius;
+            _defaultRotate = transform.rotation;
         }
 
         private void UpdateTarget ()
@@ -62,6 +64,8 @@ namespace Game.Units
 
         private void RotateTowardsTarget()
         {
+            if (_currentTarget == null) transform.rotation = _defaultRotate;
+            
             Vector3 direction = (_currentTarget.transform.position - transform.position).normalized;
 
             if (direction.sqrMagnitude < 0.0001f) return;
