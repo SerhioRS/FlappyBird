@@ -182,7 +182,8 @@ MonoBehaviour:
   _unitPrefab: {fileID: 8180389080162571702, guid: 27c734bebe1be7e419b9cce0a74b15f1, type: 3}
   _playerConfig: {fileID: 11400000, guid: 0a85eef82a8683b41a224ac2035190db, type: 2}
   _unitsParent: {fileID: 1574288332}
-  _spawnerOffset: {x: 0.3, y: 0, z: 0.4}
+  _firstSpawnOffset: {x: 0.3, y: 0, z: 0.4}
+  _unitConfig: {fileID: 11400000, guid: ff457c01f7c6b3f488a5a0c0d5b0b01f, type: 2}
 --- !u!4 &135337225
 Transform:
   m_ObjectHideFlags: 0

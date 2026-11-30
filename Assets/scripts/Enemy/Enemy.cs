@@ -15,10 +15,15 @@ namespace Game.Enemy
         private Transform _target;
         private float _hitPoints;
         private float _targetOffsetX;
+        private float _detectRadius;
+        private Unit _chasedUnit;
 
         public event Action<Enemy> Died;
 
-        private void Awake() => _rb = GetComponent<Rigidbody>();
+        private void Awake() { 
+            _rb = GetComponent<Rigidbody>();
+            _detectRadius = _config.PlayerFindRadius * _config.PlayerFindRadius; 
+        }
 
         public void Init(Transform target)
         {
@@ -34,15 +39,52 @@ namespace Game.Enemy
             if (_hitPoints <= 0f) Died?.Invoke(this);
         }
 
+        private Unit FindUnitInRadius()
+        {
+            if (_target == null) return null;
+
+            Unit unitFinded = null;
+
+            float unitSqr = _detectRadius;
+            
+            foreach (Transform childUnit in _target)
+            {
+                if (!childUnit.TryGetComponent<Unit>(out Unit unit)) continue;
+                if (!unit.isActiveAndEnabled) continue;
+
+                float sqr = (childUnit.position - transform.position).sqrMagnitude;
+
+                if(sqr <= unitSqr)
+                {
+                    unitSqr = sqr;
+                    unitFinded = unit;
+                }
+            }
+            return unitFinded;
+        }
+
+
         private void FixedUpdate()
         {
-            if (_target == null) return;
+            _chasedUnit = FindUnitInRadius();
             
-            Vector3 targetPos = _target.position;
-            targetPos.x -= _targetOffsetX;
+            if(_chasedUnit != null)
+            {
+                Debug.Log($"finded {_chasedUnit.name}");
+                Vector3 toUnit = _chasedUnit.transform.position - transform.position;
+                if(toUnit.sqrMagnitude > 0.0001f)
+                {
+                    _rb.linearVelocity = toUnit.normalized * _config.MoveSpeed;
+                }
+                else
+                {
+                    _rb.linearVelocity = Vector3.zero;
+                }
+                return;
+            }
 
-            Vector3 direction = (targetPos - transform.position).normalized;
-            _rb.MovePosition(transform.position + direction * _config.MoveSpeed * Time.deltaTime);
+
+            _rb.linearVelocity = transform.right * _config.MoveSpeed;
         }
 
         private void OnCollisionEnter(Collision other)
@@ -51,6 +93,11 @@ namespace Game.Enemy
             {
                 unit.TakeDamage(_config.ContactDamage);
             }            
+        }
+          private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.magenta; 
+            Gizmos.DrawWireSphere(transform.position, _detectRadius);
         }
     }
 }

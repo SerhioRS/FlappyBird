@@ -9,5 +9,7 @@ namespace Game.Configs
         [field: SerializeField, Min(1f)] public float HitPoints { get; private set; } = 3f;
         [field: SerializeField, Min(0f)] public float ContactDamage { get; private set; } = 1f;
         [field: SerializeField] public float TargetOffsetX {get; private set;} = 0.6f;
+
+        [field: SerializeField] public float PlayerFindRadius {get; private set;} = 0.7f;
     }
 }
