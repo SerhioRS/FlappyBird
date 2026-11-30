@@ -17,13 +17,11 @@ namespace Game.Units
         private void OnEnable() => _hitPoints = _config.HitPoints;
         private float _detectRadius;
         private Enemy.Enemy _currentTarget;
-        private Quaternion _defaultRotate;
 
 
         public void Awake()
         {
             _detectRadius = _config.FindEnemyRadius * _config.FindEnemyRadius;
-            _defaultRotate = transform.rotation;
         }
 
         private void UpdateTarget ()
@@ -64,8 +62,11 @@ namespace Game.Units
 
         private void RotateTowardsTarget()
         {
-            if (_currentTarget == null) transform.rotation = _defaultRotate;
-            
+            if (_currentTarget == null || !_currentTarget.isActiveAndEnabled){ 
+                transform.rotation =  new Quaternion(0f, 0f, 0f, 1);
+                return;
+            }
+
             Vector3 direction = (_currentTarget.transform.position - transform.position).normalized;
 
             if (direction.sqrMagnitude < 0.0001f) return;
@@ -73,9 +74,9 @@ namespace Game.Units
             Quaternion targetRotation = Quaternion.LookRotation(direction);
 
              if (Mathf.Abs(_modelYOffset) > 0.01f)
-                {
-                    targetRotation *= Quaternion.Euler(0, _modelYOffset, 0);
-                }
+            {
+                targetRotation *= Quaternion.Euler(0, _modelYOffset, 0);
+            }
             
             targetRotation.z = 0f;
             targetRotation.x = 0f;

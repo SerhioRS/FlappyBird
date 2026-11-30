@@ -1,5 +1,6 @@
 using System;
 using Game.Core;
+using Game.Units;
 using UnityEngine;
 
 namespace Game.Weapons
@@ -48,6 +49,8 @@ namespace Game.Weapons
         private void OnTriggerEnter(Collider other)
         {
             if (!_active) return;
+            if (other.TryGetComponent<Unit>(out _)) return;
+
             if (other.TryGetComponent<IDamageable>(out var target))
             {
                 target.TakeDamage(_damage);

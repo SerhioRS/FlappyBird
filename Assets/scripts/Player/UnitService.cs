@@ -63,6 +63,8 @@ namespace Game.Player
                     Mathf.Sin(angle) * dist
                 );
 
+                candidate.x = Mathf.Clamp(candidate.x, 0.3f, _unitConfig.MaxSearchRadius);
+
                 if (IsFree(candidate, mindDist)) return candidate;
             }
 
