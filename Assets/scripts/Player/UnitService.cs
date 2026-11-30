@@ -28,49 +28,46 @@ namespace Game.Player
             _pool = new PrefabPool<Unit>(_unitPrefab, parent);
         }
 
-        private bool IsFree(Vector3 position, float minDist)
+        private bool IsFree(Vector3 candidatePos, float minDistSqr)
         {
-            float minSqr = minDist * minDist;
-            
-            for (int i = 0; i < _units.Count; i++)
+            foreach (var unit in _units)
             {
-                Vector3 delta = _units[i].transform.position - position;
-                delta.y = 0f;
-
-                if (delta.sqrMagnitude < minSqr)
+                if ((unit.transform.position - candidatePos).sqrMagnitude < minDistSqr)
                 {
                     return false;
                 }
             }
             return true;
-        } 
+        }
 
         private Vector3 FindFreePosition(Vector3 origin)
         {
-            if(_units.Count == 0) return origin + _firstSpawnOffset;
 
-            Vector3 lastUnitInListVector = _units[^1].transform.position;
-            float mindDist = _unitConfig.UnitRadius * 2;
+            if (_units.Count == 0) return origin + _firstSpawnOffset;
 
-            for (int attempt = 0; attempt < _unitConfig.PlacementAttempts; attempt ++)
+            float minDist = _unitConfig.UnitRadius * 2f;
+            float minDistSqr = minDist * minDist;
+
+            for (int i = 0; i < _unitConfig.PlacementAttempts; i++)
             {
-                float angle = Random.Range(0f, Mathf.PI * 2);
-                float dist = Random.Range(mindDist, _unitConfig.SearchRadius);
+                Transform randomUnit = _units[Random.Range(0, _units.Count)].transform;
+                
+                float angle = Random.Range(0f, Mathf.PI * 2f);
 
-                Vector3 candidate = lastUnitInListVector + new Vector3(
-                    Mathf.Cos(angle) * dist,
+                Vector3 candidate = randomUnit.position + new Vector3(
+                    Mathf.Cos(angle) * minDist,
                     0f,
-                    Mathf.Sin(angle) * dist
+                    Mathf.Sin(angle) * minDist
                 );
 
-                candidate.x = Mathf.Clamp(candidate.x, 0.3f, _unitConfig.MaxSearchRadius);
-
-                if (IsFree(candidate, mindDist)) return candidate;
+                if (IsFree(candidate, minDistSqr))
+                {
+                    return candidate;
+                }
             }
 
-            Debug.LogWarning($"[${nameof(UnitService)}] not found free point of ${_unitConfig.PlacementAttempts} attempts.", this);
-
-            return lastUnitInListVector + new Vector3(mindDist, 0f, 0f);    
+            Debug.LogWarning("Not found free position for spawn new unit !");
+            return origin + _firstSpawnOffset; 
         }
 
         public Unit Spawn(Vector3 position)

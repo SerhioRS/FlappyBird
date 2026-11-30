@@ -46,7 +46,6 @@ namespace Game.Units
 
             foreach (Collider hit in hits)
             {
-                Debug.Log($"enemy hit {hit.name}");
                 if (hit.TryGetComponent<Enemy.Enemy>(out Enemy.Enemy enemy))
                 {
                     float sqrDist = (enemy.transform.position - transform.position).sqrMagnitude;

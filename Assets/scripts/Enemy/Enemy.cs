@@ -70,7 +70,6 @@ namespace Game.Enemy
             
             if(_chasedUnit != null)
             {
-                Debug.Log($"finded {_chasedUnit.name}");
                 Vector3 toUnit = _chasedUnit.transform.position - transform.position;
                 if(toUnit.sqrMagnitude > 0.0001f)
                 {
