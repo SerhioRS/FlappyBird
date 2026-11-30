@@ -100,10 +100,7 @@ namespace Game.Units
         {
             UpdateTarget();
            
-            if(_currentTarget != null)
-            {
-                RotateTowardsTarget();
-            }
+            RotateTowardsTarget();
         }
 
         private void OnDrawGizmos()
