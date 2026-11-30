@@ -9,7 +9,8 @@ namespace Game.Weapons
         [SerializeField] private Bullet _bulletPrefab;
         [SerializeField] private Transform _muzzle;
         [SerializeField] private WeaponConfig _config;
-        [SerializeField] private Vector3 _shootDirection = Vector3.left;
+        
+        [SerializeField] private Vector3 _shootDirectionOffset; 
 
         private PrefabPool<Bullet> _pool;
         private float _timer;
@@ -32,9 +33,10 @@ namespace Game.Weapons
             bullet.transform.SetPositionAndRotation(_muzzle.position, _muzzle.rotation);
             bullet.Init(_config.Damage, _config.BulletLifetime, OnBulletReleased);
 
-            Vector3 shootDirection = _muzzle.forward;
+            Vector3 shootDirection = - transform.GetChild(0).right;
 
             bullet.Launch(shootDirection, _config.ShootForce);
+            Debug.DrawRay(_muzzle.position, shootDirection * 10f, Color.red, 1f);
         }
 
         private void OnBulletReleased(Bullet bullet) => _pool.Release(bullet);

@@ -133,6 +133,7 @@ MonoBehaviour:
   _enemyLayer:
     serializedVersion: 2
     m_Bits: 8
+  _modelYOffset: 94.61
 --- !u!54 &7115495930241581392
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -186,7 +187,7 @@ Transform:
   m_GameObject: {fileID: 2246746646557197533}
   serializedVersion: 2
   m_LocalRotation: {x: -0.001570869, y: 0, z: 0, w: 0.9999988}
-  m_LocalPosition: {x: -100.64, y: -4.0459814, z: 19.93399}
+  m_LocalPosition: {x: -100.64, y: -4.0459814, z: 19.455}
   m_LocalScale: {x: 3.5714288, y: 5.1410184, z: 3.866886}
   m_ConstrainProportionsScale: 0
   m_Children:

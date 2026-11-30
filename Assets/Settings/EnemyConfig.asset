@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 46e9875dd2dde7b49bbe133386e8bfc1, type: 3}
   m_Name: EnemyConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.EnemyConfig
-  <MoveSpeed>k__BackingField: 2
+  <MoveSpeed>k__BackingField: 1
   <HitPoints>k__BackingField: 3
   <ContactDamage>k__BackingField: 3
   <TargetOffsetX>k__BackingField: 0.6
