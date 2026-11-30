@@ -130,6 +130,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   _config: {fileID: 11400000, guid: ff457c01f7c6b3f488a5a0c0d5b0b01f, type: 2}
+  _enemyLayer:
+    serializedVersion: 2
+    m_Bits: 8
 --- !u!54 &7115495930241581392
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -155,7 +158,7 @@ Rigidbody:
   m_UseGravity: 0
   m_IsKinematic: 1
   m_Interpolate: 0
-  m_Constraints: 112
+  m_Constraints: 86
   m_CollisionDetection: 0
 --- !u!1 &2246746646557197533
 GameObject:

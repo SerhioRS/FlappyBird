@@ -28,9 +28,13 @@ namespace Game.Weapons
         private void Fire()
         {
             Bullet bullet = _pool.Get();
+            bullet.transform.SetParent(null);
             bullet.transform.SetPositionAndRotation(_muzzle.position, _muzzle.rotation);
             bullet.Init(_config.Damage, _config.BulletLifetime, OnBulletReleased);
-            bullet.Launch(_shootDirection, _config.ShootForce);
+
+            Vector3 shootDirection = _muzzle.forward;
+
+            bullet.Launch(shootDirection, _config.ShootForce);
         }
 
         private void OnBulletReleased(Bullet bullet) => _pool.Release(bullet);

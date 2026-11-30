@@ -13,3 +13,7 @@ MonoBehaviour:
   m_Name: UnitConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.UnitConfig
   <HitPoints>k__BackingField: 3
+  <UnitRadius>k__BackingField: 0.3
+  <SearchRadius>k__BackingField: 1.5
+  <PlacementAttempts>k__BackingField: 16
+  <FindEnemyRadius>k__BackingField: 7

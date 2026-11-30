@@ -15,3 +15,5 @@ MonoBehaviour:
   <MoveSpeed>k__BackingField: 2
   <HitPoints>k__BackingField: 3
   <ContactDamage>k__BackingField: 3
+  <TargetOffsetX>k__BackingField: 0.6
+  <PlayerFindRadius>k__BackingField: 5

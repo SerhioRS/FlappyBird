@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 6863908056388591037}
   - component: {fileID: 2491658714399177396}
   - component: {fileID: 7950591180819989196}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Capsule
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -126,7 +126,7 @@ GameObject:
   - component: {fileID: 7163675029717439956}
   - component: {fileID: 7312878631178840093}
   - component: {fileID: 8835367132686201251}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: enemy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
