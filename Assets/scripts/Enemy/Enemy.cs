@@ -63,27 +63,38 @@ namespace Game.Enemy
             return unitFinded;
         }
 
+        private void RotateTowardsTarget()
+        {
+            if (_chasedUnit == null || !_chasedUnit.isActiveAndEnabled)
+            {
+                transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                return;
+            }
+             
+
+            Vector3 direction = (_chasedUnit.transform.position - transform.position).normalized;
+
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude < 0.0001f) return;
+
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
+
+            transform.rotation = Quaternion.RotateTowards(
+                transform.rotation,
+                targetRotation,
+                600f * Time.deltaTime
+            );
+        }
+
 
         private void FixedUpdate()
         {
             _chasedUnit = FindUnitInRadius();
-            
-            if(_chasedUnit != null)
-            {
-                Vector3 toUnit = _chasedUnit.transform.position - transform.position;
-                if(toUnit.sqrMagnitude > 0.0001f)
-                {
-                    _rb.linearVelocity = toUnit.normalized * _config.MoveSpeed;
-                }
-                else
-                {
-                    _rb.linearVelocity = Vector3.zero;
-                }
-                return;
-            }
 
+            RotateTowardsTarget();
 
-            _rb.linearVelocity = transform.right * _config.MoveSpeed;
+            _rb.linearVelocity = transform.forward * _config.MoveSpeed;
         }
 
         private void OnCollisionEnter(Collision other)

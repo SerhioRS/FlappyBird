@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: WeaponConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.WeaponConfig
   <Interval>k__BackingField: 0.2
-  <ShootForce>k__BackingField: 30
-  <Damage>k__BackingField: 4
-  <BulletLifetime>k__BackingField: 5
+  <ShootForce>k__BackingField: 12
+  <Damage>k__BackingField: 10
+  <BulletLifetime>k__BackingField: 3

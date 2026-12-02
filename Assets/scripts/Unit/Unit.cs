@@ -3,6 +3,7 @@ using Game.Configs;
 using Game.Core;
 using Game.Enemy;
 using UnityEngine;
+using Game.Player;
 
 namespace Game.Units
 {
@@ -12,16 +13,26 @@ namespace Game.Units
         [SerializeField] private UnitConfig _config;
         [SerializeField] private LayerMask _enemyLayer;
         [SerializeField] private float _modelYOffset;
+       
+        private Animator _unitAnim;
+                                                       
         private float _hitPoints;
         public event Action<Unit> Died;
         private void OnEnable() => _hitPoints = _config.HitPoints;
         private float _detectRadius;
         private Enemy.Enemy _currentTarget;
 
+        private Player.Player _player;
+
+         private static readonly int _horisontalMove = Animator.StringToHash("horisontalMove"); 
+
 
         public void Awake()
         {
             _detectRadius = _config.FindEnemyRadius * _config.FindEnemyRadius;
+            _player = GetComponentInParent<Player.Player>();
+            
+            _unitAnim = GetComponent<Animator>();
         }
 
         private void UpdateTarget ()
@@ -62,7 +73,7 @@ namespace Game.Units
         private void RotateTowardsTarget()
         {
             if (_currentTarget == null || !_currentTarget.isActiveAndEnabled){ 
-                transform.rotation =  new Quaternion(0f, 0f, 0f, 1);
+                transform.rotation =  Quaternion.Euler(0f, -53.464f, 0f);
                 return;
             }
 
@@ -83,7 +94,7 @@ namespace Game.Units
             Quaternion newRotation = Quaternion.RotateTowards(
                 transform.rotation,
                 targetRotation,
-                600 * Time.deltaTime
+                600f * Time.deltaTime
             );
 
             transform.rotation = newRotation;
@@ -98,6 +109,8 @@ namespace Game.Units
 
         private void Update()
         {
+             _unitAnim.SetFloat(_horisontalMove, _player.Rb.linearVelocity.magnitude); 
+
             UpdateTarget();
            
             RotateTowardsTarget();

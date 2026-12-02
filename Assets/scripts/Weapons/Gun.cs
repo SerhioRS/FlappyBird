@@ -33,7 +33,7 @@ namespace Game.Weapons
             bullet.transform.SetPositionAndRotation(_muzzle.position, _muzzle.rotation);
             bullet.Init(_config.Damage, _config.BulletLifetime, OnBulletReleased);
 
-            Vector3 shootDirection = - transform.GetChild(0).right;
+            Vector3 shootDirection = transform.forward;
 
             bullet.Launch(shootDirection, _config.ShootForce);
             Debug.DrawRay(_muzzle.position, shootDirection * 10f, Color.red, 1f);
