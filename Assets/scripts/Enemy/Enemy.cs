@@ -36,7 +36,10 @@ namespace Game.Enemy
         {
             _hitPoints -= amount;
 
-            if (_hitPoints <= 0f) Died?.Invoke(this);
+            if (_hitPoints <= 0f) {
+                Died?.Invoke(this);
+                _chasedUnit = null;
+            }
         }
 
         private Unit FindUnitInRadius()

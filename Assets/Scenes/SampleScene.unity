@@ -292,7 +292,7 @@ Camera:
   m_GameObject: {fileID: 330585543}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 2
+  m_ClearFlags: 1
   m_BackGroundColor: {r: 0, g: 0.011006287, b: 0.028301895, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -421,7 +421,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 0.025414336, g: 0.010145954, b: 0.11320752, a: 1}
+  m_Color: {r: 0.6132076, g: 0.043387324, b: 0.049144413, a: 1}
   m_Intensity: 2
   m_Range: 10
   m_SpotAngle: 30
@@ -484,13 +484,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.004150804, y: -0.48425663, z: 0.06308834, w: 0.87263864}
+  m_LocalRotation: {x: 0.053357337, y: 0.52354753, z: 0.0027135198, w: -0.85031974}
   m_LocalPosition: {x: 0, y: 3, z: -7.53}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 3.087, y: -57.878, z: 6.563}
+  m_LocalEulerAnglesHint: {x: -5.37, y: 296.62, z: 2.951}
 --- !u!114 &410087042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1349,6 +1349,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7635826562936255635, guid: cc779196f325dcf479bf6751345da962, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 57970da6ceab3b24a8fcbd85751f919b, type: 2}
     - target: {fileID: 919132149155446097, guid: cc779196f325dcf479bf6751345da962, type: 3}
       propertyPath: m_Name
       value: untitled-2
