@@ -2,6 +2,7 @@ using System;
 using Game.Core;
 using Game.Units;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Game.Weapons
 {
@@ -14,6 +15,8 @@ namespace Game.Weapons
         private float _timer;
         private bool _active;
         private Action<Bullet> _release;
+
+        [SerializeField] private GameObject _bloodBurstPrefub;
 
         public void Init(float damage, float lifetime, Action<Bullet> release)
         {
@@ -53,6 +56,22 @@ namespace Game.Weapons
 
             if (other.TryGetComponent<IDamageable>(out var target))
             {
+                if (_bloodBurstPrefub != null)
+                {
+                    Vector3 direction = transform.forward;
+
+                    if(Physics.Raycast(transform.position - direction, direction, out RaycastHit hit, 2f))
+                    {
+                        GameObject blood = Instantiate(_bloodBurstPrefub, hit.point, Quaternion.LookRotation(hit.normal)); 
+                        Destroy(blood, 2f);  
+                    }
+                    
+                }
+                else
+                {
+                     Instantiate(_bloodBurstPrefub, transform.position, Quaternion.identity);
+                }
+
                 target.TakeDamage(_damage);
                 Return();
             }

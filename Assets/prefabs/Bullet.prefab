@@ -155,6 +155,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 657af6b2ab9bbac44818b521e34e5530, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.Bullet
+  _bloodBurstPrefub: {fileID: 431421764046187672, guid: 75cf82cf655f14147a3225da3f9dfdd4, type: 3}
 --- !u!108 &1791519410126559680
 Light:
   m_ObjectHideFlags: 0
