@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7934434764675430478}
   - component: {fileID: 3017337472773400958}
   - component: {fileID: 6955200313571323587}
+  - component: {fileID: 5350694710084244146}
   m_Layer: 0
   m_Name: Blood
   m_TagString: Untagged
@@ -980,7 +981,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 2
         minMaxState: 0
-        scalar: 25
+        scalar: 9
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -4899,3 +4900,19 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &5350694710084244146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 431421764046187672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35eba8a2abc52e946bab039f89c5ecff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Blood.BloodDecalSpawner
+  _bloodDecalPrefab: {fileID: 2524064974825753005, guid: b74daec6322cd5b43814d040fa69411e, type: 3}
+  _decalLifeTime: 10
+  _minScale: 0.1
+  _maxScale: 0.3
