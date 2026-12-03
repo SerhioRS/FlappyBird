@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 6863908056388591037}
   - component: {fileID: 2491658714399177396}
   - component: {fileID: 7950591180819989196}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Capsule
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -126,7 +126,7 @@ GameObject:
   - component: {fileID: 7163675029717439956}
   - component: {fileID: 7312878631178840093}
   - component: {fileID: 8835367132686201251}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: enemy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -143,7 +143,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -13.629957, y: 0.578, z: 11.302235}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2812303053669515015}

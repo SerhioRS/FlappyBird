@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07981de2c3495494abe32e02f25a8aab, type: 3}
   m_Name: WeaponConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.WeaponConfig
-  <Interval>k__BackingField: 0.5
-  <ShootForce>k__BackingField: 7
-  <Damage>k__BackingField: 1
-  <BulletLifetime>k__BackingField: 5
+  <Interval>k__BackingField: 0.2
+  <ShootForce>k__BackingField: 12
+  <Damage>k__BackingField: 10
+  <BulletLifetime>k__BackingField: 3
