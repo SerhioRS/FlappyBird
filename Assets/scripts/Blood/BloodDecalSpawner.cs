@@ -1,4 +1,6 @@
 using UnityEngine;
+using Game.Enemy;
+using Game.Units;
 
 namespace Game.Blood
 {
@@ -20,33 +22,31 @@ namespace Game.Blood
         }
 
        private void OnParticleCollision(GameObject other) 
-{
-    if (_bloodDecalPrefab == null) return;
+        {
 
-    int numCollisionEvents = _particleSystem.GetCollisionEvents(other, collisionEvents);
+            if (_bloodDecalPrefab == null ||other.GetComponent<Enemy.Enemy>() || other.GetComponent<Unit>())  return;
 
-    for (int i = 0; i < numCollisionEvents; i++)
-    {
-        ParticleCollisionEvent collisionEvent = collisionEvents[i];
-        
-        // ВАЖНО: Проверяем нормаль. 
-        // Вектор нормали пола смотрит вверх (0, 1, 0). 
-        // Если Dot < 0.7f, значит поверхность наклонена слишком сильно (стена) — пропускаем.
-        if (Vector3.Dot(collisionEvent.normal, Vector3.up) < 0.7f) 
-            continue; 
+            int numCollisionEvents = _particleSystem.GetCollisionEvents(other, collisionEvents);
 
-        Vector3 spawnPos = collisionEvent.intersection + (collisionEvent.normal * 0.01f);
+            for (int i = 0; i < numCollisionEvents; i++)
+            {
+                ParticleCollisionEvent collisionEvent = collisionEvents[i];
+                
+                if (Vector3.Dot(collisionEvent.normal, Vector3.up) < 0.7f) 
+                    continue; 
 
-        Quaternion finalRotation = Quaternion.LookRotation(collisionEvent.normal) 
-                                 * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                Vector3 spawnPos = collisionEvent.intersection + (collisionEvent.normal * 0.01f);
 
-        GameObject decal = Instantiate(_bloodDecalPrefab, spawnPos, finalRotation);
+                Quaternion finalRotation = Quaternion.LookRotation(collisionEvent.normal) 
+                                        * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
 
-        float randomScale = Random.Range(_minScale, _maxScale);
-        decal.transform.localScale = new Vector3(randomScale, randomScale, 1f);
+                GameObject decal = Instantiate(_bloodDecalPrefab, spawnPos, finalRotation);
 
-        Destroy(decal, _decalLifeTime);
-    }
-}
+                float randomScale = Random.Range(_minScale, _maxScale);
+                decal.transform.localScale = new Vector3(randomScale, randomScale, 1f);
+
+                Destroy(decal, _decalLifeTime);
+            }
+        }
     }
 }
