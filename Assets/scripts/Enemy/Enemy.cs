@@ -1,6 +1,7 @@
 using System;
 using Game.Configs;
 using Game.Core;
+using Game.UI.HealthBar;
 using Game.Units;
 using UnityEngine;
 
@@ -10,6 +11,9 @@ namespace Game.Enemy
     public sealed class Enemy : MonoBehaviour, IDamageable
     {
         [SerializeField] private EnemyConfig _config;
+        [SerializeField] private GameObject _healthBarPrefab;
+
+        private GameObject _enemyHealthBar;
 
         private Rigidbody _rb;
         private Transform _target;
@@ -25,17 +29,30 @@ namespace Game.Enemy
             _detectRadius = _config.PlayerFindRadius * _config.PlayerFindRadius; 
         }
 
+
+
         public void Init(Transform target)
         {
             _target = target;
             _hitPoints = _config.HitPoints;
             _targetOffsetX = _config.TargetOffsetX;
+
+            if(_healthBarPrefab != null)
+            {
+                 _enemyHealthBar = Instantiate(_healthBarPrefab);
+            }
+
+            var tracker = _enemyHealthBar.GetComponent<HealthBarPositioner>();
+            if(tracker != null)
+            {
+                tracker.SetTarget(this.transform, _hitPoints);
+            }
         }
 
         public void TakeDamage(float amount)
         {
             _hitPoints -= amount;
-
+            _enemyHealthBar.GetComponent<HealthBarPositioner>().Decrement(amount);
             if (_hitPoints <= 0f) {
                 Died?.Invoke(this);
                 _chasedUnit = null;

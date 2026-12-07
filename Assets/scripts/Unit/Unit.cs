@@ -17,6 +17,7 @@ namespace Game.Units
         private Animator _unitAnim;
                                                        
         private float _hitPoints;
+        public float HitPoints => _hitPoints;
         public event Action<Unit> Died;
         private void OnEnable() => _hitPoints = _config.HitPoints;
         private float _detectRadius;

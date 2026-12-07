@@ -10,8 +10,8 @@ namespace Game.Blood
         [SerializeField] private float _decalLifeTime = 10f;
         
         [Header("Random Size")]
-        [SerializeField] private float _minScale = 0.5f; // Минимальный размер пятна
-        [SerializeField] private float _maxScale = 1.2f; // Максимальный размер пятна
+        [SerializeField] private float _minScale = 0.5f;
+        [SerializeField] private float _maxScale = 1.2f;
 
         private ParticleSystem _particleSystem;
         private ParticleCollisionEvent[] collisionEvents = new ParticleCollisionEvent[16];

@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/prefabs/UI/style.uss?fileID=7433441132597879392&amp;guid=5ec4a6d4efd80594f99bd0e0bfc0d769&amp;type=3#style"/>
+    <ui:VisualElement name="HealthBar-container" style="flex-grow: 1;">
+        <ui:VisualElement value="22" title="my-progress" name="line-fill" class="line-fill" style="width: 100%; height: 100%;"/>
+    </ui:VisualElement>
+</ui:UXML>

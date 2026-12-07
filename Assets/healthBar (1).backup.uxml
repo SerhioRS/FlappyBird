@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/prefabs/UI/style.uss?fileID=7433441132597879392&amp;guid=5ec4a6d4efd80594f99bd0e0bfc0d769&amp;type=3#style"/>
+    <ui:VisualElement name="HealthBar-container" class="health-container" style="flex-grow: 1; max-width: none; max-height: none; min-width: auto; min-height: auto; width: 100px; top: 0; left: 0; bottom: 0; right: 0;">
+        <ui:ProgressBar value="22" title="my-progress" name="line-fill" class="line-fill" style="background-color: rgb(40, 207, 54); background-position-x: center; -unity-background-image-tint-color: rgb(166, 21, 21);"/>
+    </ui:VisualElement>
+</ui:UXML>
