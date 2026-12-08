@@ -4914,5 +4914,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Blood.BloodDecalSpawner
   _bloodDecalPrefab: {fileID: 2524064974825753005, guid: b74daec6322cd5b43814d040fa69411e, type: 3}
   _decalLifeTime: 10
-  _minScale: 0.1
-  _maxScale: 0.3
+  _minScale: 0.03
+  _maxScale: 0.1

@@ -13,7 +13,7 @@ namespace Game.Enemy
         private Transform _target;
         private float _timer;
 
-        private void Awake() => _pool = new PrefabPool<Enemy>(_enemyPrefab, transform);
+        private void Awake() => _pool = new PrefabPool<Enemy>(_enemyPrefab, null);
 
         public void Init(Transform target) => _target = target;
 
