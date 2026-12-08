@@ -7,7 +7,6 @@ namespace Game.UI.HealthBar
     {
         [SerializeField] private Transform _target;
         
-        // В инспекторе ОБЯЗАТЕЛЬНО поставь Y = 2.5, а X и Z оставь нулями!
         [SerializeField] private Vector3 _worldOffset = new Vector3(0f, 2.5f, 0f); 
         
         [SerializeField] [Range(0, 100)] private float _healthPercent = 100f;
