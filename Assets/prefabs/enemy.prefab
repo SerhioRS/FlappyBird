@@ -126,6 +126,9 @@ GameObject:
   - component: {fileID: 7163675029717439956}
   - component: {fileID: 7312878631178840093}
   - component: {fileID: 8835367132686201251}
+  - component: {fileID: 910000000000000011}
+  - component: {fileID: 910000000000000012}
+  - component: {fileID: 910000000000000013}
   m_Layer: 3
   m_Name: enemy
   m_TagString: Untagged
@@ -187,7 +190,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c76c4cf3af3cd6b4887149d346105c9b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemy.Enemy
   _config: {fileID: 11400000, guid: a9e9c51d173573249989bab83827cea7, type: 2}
 --- !u!65 &8835367132686201251
 BoxCollider:
@@ -210,3 +213,42 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.25592518, y: 0.34093726, z: 0.22302052}
   m_Center: {x: -0.01711893, y: 0.1707018, z: 0}
+--- !u!114 &910000000000000011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5460682293888133189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19208b525ec7476e87eafb0f5ae4e654, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemy.EnemyHealth
+--- !u!114 &910000000000000012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5460682293888133189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fac110b2ada47e9a864e3ddde3001a8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemy.EnemyMotor
+  _rotationSpeed: 600
+  _targetSearchInterval: 0.1
+--- !u!114 &910000000000000013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5460682293888133189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4a62c4883ed4c32aee07ffe32b1e44e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemy.EnemyContactDamage
+  _damageInterval: 0.75

@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 380d6e1ffab4bc04cbe3aeeec79b1fe8, type: 3}
   m_Name: BuffConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.BuffConfig
-  <MinScore>k__BackingField: -3
-  <MaxScore>k__BackingField: 1
+  <MinScore>k__BackingField: -2
+  <MaxScore>k__BackingField: 2
   <ScorePerHit>k__BackingField: 1
   <MoveSpeed>k__BackingField: 2
   <Lifetime>k__BackingField: 8

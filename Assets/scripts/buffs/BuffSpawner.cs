@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -6,15 +7,16 @@ namespace Game.Buffs
     public sealed class BuffSpawner : MonoBehaviour
     {
         [SerializeField] private BuffPickup _buffPrefab;
-        [SerializeField] private float _intervalMin = 1f;
-        [SerializeField] private float _intervalMax = 10f;
-        [SerializeField] private float _spawnPointRangeZ = 2f;
+        [SerializeField, Min(0.1f)] private float _intervalMin = 1f;
+        [SerializeField, Min(0.1f)] private float _intervalMax = 8f;
+        [SerializeField, Min(0f)] private float _spawnPointRangeZ = 2f;
 
+        private readonly HashSet<BuffPickup> _activeBuffs = new();
         private PrefabPool<BuffPickup> _pool;
-        private IBuffEffect _positiveEffect;
-        private IBuffEffect _negativeEffect;
+        private GameEvents _events;
         private float _timer;
         private float _interval;
+        private bool _subscribed;
 
         private void Awake()
         {
@@ -22,14 +24,39 @@ namespace Game.Buffs
             _interval = _intervalMax;
         }
 
-        public void Init(IBuffEffect positiveEffect, IBuffEffect negativeEffect)
+        public void Initialize(GameEvents events)
         {
-            _positiveEffect = positiveEffect;
-            _negativeEffect = negativeEffect;
+            Unsubscribe();
+            _events = events;
+            Subscribe();
+        }
+
+        private void OnEnable() => Subscribe();
+
+        private void OnDisable() => Unsubscribe();
+
+        private void OnDestroy() => Unsubscribe();
+
+        private void Subscribe()
+        {
+            if (_events == null || _subscribed) return;
+            _subscribed = true;
+            _events.GameStarted += OnGameStarted;
+            _events.BuffReleased += OnBuffReleased;
+        }
+
+        private void Unsubscribe()
+        {
+            if (_events == null || !_subscribed) return;
+            _subscribed = false;
+            _events.GameStarted -= OnGameStarted;
+            _events.BuffReleased -= OnBuffReleased;
         }
 
         private void Update()
         {
+            if (_events == null || !_events.IsRunning) return;
+
             _timer += Time.deltaTime;
             if (_timer < _interval) return;
 
@@ -38,16 +65,36 @@ namespace Game.Buffs
             Spawn();
         }
 
-        private void Spawn()
+        private void OnGameStarted()
         {
-            Vector3 pos = transform.position;
-            pos.z += Random.Range(-_spawnPointRangeZ, _spawnPointRangeZ);
-
-            BuffPickup buff = _pool.Get();
-            buff.transform.position = pos;
-            buff.Init(_positiveEffect, _negativeEffect, OnBuffReleased);
+            _timer = 0f;
+            _interval = Random.Range(_intervalMin, _intervalMax);
+            ReleaseAll();
         }
 
-        private void OnBuffReleased(BuffPickup buff) => _pool.Release(buff);
+        private void Spawn()
+        {
+            if (_buffPrefab == null) return;
+
+            Vector3 position = transform.position;
+            position.z += Random.Range(-_spawnPointRangeZ, _spawnPointRangeZ);
+
+            BuffPickup buff = _pool.Get();
+            buff.transform.position = position;
+            buff.Initialize(_events);
+            _activeBuffs.Add(buff);
+        }
+
+        private void OnBuffReleased(BuffPickup buff)
+        {
+            if (!_activeBuffs.Remove(buff)) return;
+            _pool.Release(buff);
+        }
+
+        private void ReleaseAll()
+        {
+            foreach (BuffPickup buff in _activeBuffs) _pool.Release(buff);
+            _activeBuffs.Clear();
+        }
     }
 }

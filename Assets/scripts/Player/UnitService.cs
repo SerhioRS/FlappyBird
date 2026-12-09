@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using Game.Configs;
 using Game.Core;
@@ -7,16 +6,23 @@ using UnityEngine;
 
 namespace Game.Player
 {
-    public sealed class UnitService : MonoBehaviour, IUnitService
+    public sealed class UnitService : MonoBehaviour
     {
         [SerializeField] private Unit _unitPrefab;
         [SerializeField] private PlayerConfig _playerConfig;
         [SerializeField] private Transform _unitsParent;
-        [SerializeField] private Vector3 _firstSpawnOffset = new(0.3f, 0, 0.4f);
+        [SerializeField] private Vector3 _firstSpawnOffset = new(0.3f, 0f, 0.4f);
         [SerializeField] private UnitConfig _unitConfig;
+        [SerializeField, Min(0)] private int _startingUnits = 6;
+
+        private const float GoldenAngle = 2.39996323f;
 
         private readonly List<Unit> _units = new();
         private PrefabPool<Unit> _pool;
+        private GameEvents _events;
+        private Transform _anchor;
+        private bool _subscribed;
+        private bool _isResetting;
 
         public IReadOnlyList<Unit> Units => _units;
         public int Count => _units.Count;
@@ -24,88 +30,111 @@ namespace Game.Player
 
         private void Awake()
         {
-            var parent = _unitsParent != null ? _unitsParent : transform;
+            Transform parent = _unitsParent != null ? _unitsParent : transform;
             _pool = new PrefabPool<Unit>(_unitPrefab, parent);
         }
 
-        private bool IsFree(Vector3 candidatePos, float minDistSqr)
+        public void Initialize(GameEvents events, Transform anchor)
         {
-            foreach (var unit in _units)
-            {
-                if ((unit.transform.position - candidatePos).sqrMagnitude < minDistSqr)
-                {
-                    return false;
-                }
-            }
-            return true;
+            Unsubscribe();
+            _events = events;
+            _anchor = anchor;
+            Subscribe();
         }
 
-        private Vector3 FindFreePosition(Vector3 origin)
+        private void OnEnable() => Subscribe();
+
+        private void OnDisable() => Unsubscribe();
+
+        private void OnDestroy() => Unsubscribe();
+
+        private void Subscribe()
         {
-
-            if (_units.Count == 0) return origin + _firstSpawnOffset;
-
-            float minDist = _unitConfig.UnitRadius * 2f;
-            float minDistSqr = minDist * minDist;
-
-            for (int i = 0; i < _unitConfig.PlacementAttempts; i++)
-            {
-                Transform randomUnit = _units[Random.Range(0, _units.Count)].transform;
-                
-                float angle = Random.Range(0f, Mathf.PI * 2f);
-
-                Vector3 candidate = randomUnit.position + new Vector3(
-                    Mathf.Cos(angle) * minDist,
-                    0f,
-                    Mathf.Sin(angle) * minDist
-                );
-
-                if (IsFree(candidate, minDistSqr))
-                {
-                    return candidate;
-                }
-            }
-
-            Debug.LogWarning("Not found free position for spawn new unit !");
-            return origin + _firstSpawnOffset; 
+            if (_events == null || _subscribed) return;
+            _subscribed = true;
+            _events.GameStarted += OnGameStarted;
+            _events.UnitDied += OnUnitDied;
+            _events.ArmyChangeRequested += OnArmyChangeRequested;
         }
 
-        public Unit Spawn(Vector3 position)
+        private void Unsubscribe()
         {
-            if(Count >= Max) return null;
-            if (_unitPrefab == null)
+            if (_events == null || !_subscribed) return;
+            _subscribed = false;
+            _events.GameStarted -= OnGameStarted;
+            _events.UnitDied -= OnUnitDied;
+            _events.ArmyChangeRequested -= OnArmyChangeRequested;
+        }
+
+        private void OnGameStarted() => ResetArmy();
+
+        private void OnUnitDied(Unit unit) => Remove(unit);
+
+        private void OnArmyChangeRequested(ArmyChangeRequest request)
+        {
+            if (request.Amount > 0)
             {
-                Debug.Log($"[${nameof(UnitService)}] Unit prefab not init");
-                return null;
+                int count = Mathf.Min(request.Amount, Max - Count);
+                for (int i = 0; i < count; i++) Spawn();
+                PublishArmyChanged();
+                return;
             }
 
-            Vector3 pos = FindFreePosition(position);
+            if (request.Amount >= 0) return;
+
+            int removeCount = Mathf.Min(Mathf.Abs(request.Amount), Count);
+            for (int i = 0; i < removeCount; i++) Remove(_units[^1]);
+            PublishArmyChanged();
+        }
+
+        private void ResetArmy()
+        {
+            _isResetting = true;
+            for (int i = _units.Count - 1; i >= 0; i--) Remove(_units[i]);
+            _isResetting = false;
+
+            int count = Mathf.Clamp(_startingUnits, 0, Max);
+            for (int i = 0; i < count; i++) Spawn();
+            PublishArmyChanged();
+        }
+
+        private Unit Spawn()
+        {
+            if (_unitPrefab == null || Count >= Max) return null;
 
             Unit unit = _pool.Get();
-            unit.transform.position = pos;
-            unit.Died += OnUnitDied;
+            Vector3 offset = GetFormationOffset(Count);
+            unit.transform.SetPositionAndRotation(
+                _anchor.position + offset, Quaternion.Euler(0f, -90f, 0f));
+            unit.Initialize(_events, _anchor, offset, _unitConfig);
             _units.Add(unit);
             return unit;
         }
 
-        public void Remove(Unit unit)
+        private void Remove(Unit unit)
         {
-            if (unit == null) return;
+            if (unit == null || !_units.Remove(unit)) return;
 
-            if (!_units.Remove(unit)) return;
-
-            unit.Died -= OnUnitDied;
             _pool.Release(unit);
+            RefreshFormation();
+            if (!_isResetting) PublishArmyChanged();
         }
 
-        public void RemoveRange(int count)
+        private void RefreshFormation()
         {
-            for(int i = 0; i < count && _units.Count > 0; i++)
-            {
-                Remove(_units[^1]);
-            }
+            for (int i = 0; i < _units.Count; i++)
+                _units[i].SetFormationOffset(GetFormationOffset(i));
         }
 
-        private void OnUnitDied(Unit unit) => Remove(unit);
+        private Vector3 GetFormationOffset(int index)
+        {
+            if (index == 0) return _firstSpawnOffset;
+
+            float radius = Mathf.Sqrt(index) * _unitConfig.UnitRadius * 2f;
+            float angle = (index - 1) * GoldenAngle;
+            return new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+        }
+
+        private void PublishArmyChanged() => _events?.PublishArmyChanged(Count);
     }
 }
