@@ -1,8 +1,7 @@
-using System;
+using Game.Buffs;
 using Game.Core;
 using Game.Units;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace Game.Weapons
 {
@@ -10,71 +9,73 @@ namespace Game.Weapons
     [RequireComponent(typeof(Collider))]
     public sealed class Bullet : MonoBehaviour
     {
+        private GameEvents _events;
+        private Rigidbody _rb;
         private float _damage;
         private float _lifetime;
         private float _timer;
         private bool _active;
-        private Action<Bullet> _release;
 
-        [SerializeField] private GameObject _bloodBurstPrefub;
+        private void Awake() => _rb = GetComponent<Rigidbody>();
 
-        public void Init(float damage, float lifetime, Action<Bullet> release)
+        public void Initialize(GameEvents events, float damage, float lifetime)
         {
+            _events = events;
             _damage = damage;
             _lifetime = lifetime;
-            _release = release;
             _timer = 0f;
             _active = true;
         }
 
-        public void Launch(Vector3 direction, float force)
+        public void Launch(Vector3 direction, float speed)
         {
-            Rigidbody rb = GetComponent<Rigidbody>();
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-            rb.AddForce(direction.normalized * force, ForceMode.Impulse);
+            if (_rb == null) _rb = GetComponent<Rigidbody>();
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _rb.linearVelocity = direction.normalized * speed;
         }
 
         public void Return()
         {
             if (!_active) return;
+
             _active = false;
-            _release?.Invoke(this);
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+            _events?.PublishProjectileReleased(this);
         }
 
         private void Update()
         {
-            if (!_active) return;
+            if (!_active || _events == null || !_events.IsRunning) return;
+
             _timer += Time.deltaTime;
             if (_timer >= _lifetime) Return();
         }
 
         private void OnTriggerEnter(Collider other)
         {
-            if (!_active) return;
-            if (other.TryGetComponent<Unit>(out _)) return;
+            if (!_active || _events == null || !_events.IsRunning) return;
+            if (other.TryGetComponentInParent<Unit>(out _)) return;
 
-            if (other.TryGetComponent<IDamageable>(out var target))
+            if (other.TryGetComponent<BuffPickup>(out BuffPickup buff))
             {
-                if (_bloodBurstPrefub != null)
-                {
-                    Vector3 direction = transform.forward;
-
-                    if(Physics.Raycast(transform.position - direction, direction, out RaycastHit hit, 2f))
-                    {
-                        GameObject blood = Instantiate(_bloodBurstPrefub, hit.point, Quaternion.LookRotation(hit.normal)); 
-                        Destroy(blood, 2f);  
-                    }
-                    
-                }
-                else
-                {
-                     Instantiate(_bloodBurstPrefub, transform.position, Quaternion.identity);
-                }
-
-                target.TakeDamage(_damage);
+                _events.RequestBuffHit(buff, this);
                 Return();
+                return;
             }
+
+            if (!other.TryGetComponent<IDamageable>(out IDamageable target)) return;
+
+            Vector3 normal = other.contacts.Length > 0
+                ? other.contacts[0].normal
+                : transform.forward;
+            _events.PublishImpact(transform.position, normal);
+            _events.RequestDamage(target, _damage, transform.position);
+            Return();
         }
     }
 }

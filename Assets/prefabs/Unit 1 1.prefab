@@ -14,6 +14,9 @@ GameObject:
   - component: {fileID: 263415307095827164}
   - component: {fileID: 8180389080162571702}
   - component: {fileID: 7115495930241581392}
+  - component: {fileID: 910000000000000001}
+  - component: {fileID: 910000000000000002}
+  - component: {fileID: 910000000000000003}
   m_Layer: 0
   m_Name: Unit 1 1
   m_TagString: Untagged
@@ -128,12 +131,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c27d43fe1a5d7ab4f9ce9b733becdadf, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Unit
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Units.Unit
   _config: {fileID: 11400000, guid: ff457c01f7c6b3f488a5a0c0d5b0b01f, type: 2}
   _enemyLayer:
     serializedVersion: 2
     m_Bits: 8
-  _modelYOffset: 94.61
 --- !u!54 &7115495930241581392
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -206,10 +208,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d94026a1e1ddfd4eba115596ea14b21, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Gun
-  _bulletPrefab: {fileID: 2199908554426843014, guid: fe4ee73c19321ab44a5319400cc0d310, type: 3}
-  _muzzle: {fileID: 3855595504128086203}
   _config: {fileID: 11400000, guid: 4ba6129e96bb0264fbe7729a835a90d8, type: 2}
-  _shootDirectionOffset: {x: 3, y: 0, z: 0}
 --- !u!1 &6932941644426051796
 GameObject:
   m_ObjectHideFlags: 0
@@ -356,3 +355,43 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0.000000059604645, y: 0, z: -0.00000008940697}
+--- !u!114 &910000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1304309921740125633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e312ac8aa8b4c0e80120e0d0d0034c3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Units.UnitHealth
+--- !u!114 &910000000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1304309921740125633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0b3986de79a4d239134699af11011df, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Units.UnitCombat
+  _searchInterval: 0.1
+  _rotationSpeed: 600
+--- !u!114 &910000000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1304309921740125633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c68222c1820c4380bc71f460b801b416, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Units.UnitFollow
+  _moveSpeed: 4
+  _arrivalDistance: 0.03

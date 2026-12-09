@@ -1,14 +1,52 @@
+using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class Controller : MonoBehaviour
+public sealed class Controller : MonoBehaviour
 {
-    public float Horizontal {get; private set;}
+    private GameEvents _events;
+    private float _horizontal;
 
-    private void Update() {
-        float left = Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed ? -1f : 0f;
-        float right = Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed ? 1f : 0f;
-        
-        Horizontal = left + right;
+    public void Initialize(GameEvents events)
+    {
+        Unsubscribe();
+        _events = events;
+        _events.GameStarted += OnGameStarted;
+        PublishInput();
+    }
+
+    private void Update()
+    {
+        if (_events == null) return;
+
+        PublishInput();
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
+            _events.RequestStart();
+    }
+
+    private void OnGameStarted() => PublishInput();
+
+    private void PublishInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        float horizontal = 0f;
+        if (keyboard != null)
+        {
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) horizontal -= 1f;
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) horizontal += 1f;
+        }
+
+        if (Mathf.Approximately(horizontal, _horizontal)) return;
+        _horizontal = horizontal;
+        _events?.PublishPlayerMove(horizontal);
+    }
+
+    private void OnDestroy() => Unsubscribe();
+
+    private void Unsubscribe()
+    {
+        if (_events == null) return;
+        _events.GameStarted -= OnGameStarted;
     }
 }

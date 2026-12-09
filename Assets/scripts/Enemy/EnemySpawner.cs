@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -6,30 +7,52 @@ namespace Game.Enemy
     public sealed class EnemySpawner : MonoBehaviour
     {
         [SerializeField] private Enemy _enemyPrefab;
-        [SerializeField] private float _interval = 2f;
-        [SerializeField] private float _randomOffsetZ = 4f;
+        [SerializeField, Min(0.1f)] private float _interval = 1.5f;
+        [SerializeField, Min(0f)] private float _randomOffsetZ = 4f;
 
+        private readonly HashSet<Enemy> _activeEnemies = new();
         private PrefabPool<Enemy> _pool;
+        private GameEvents _events;
         private Transform _target;
         private float _timer;
+        private bool _subscribed;
 
         private void Awake() => _pool = new PrefabPool<Enemy>(_enemyPrefab, transform);
 
-        public void Init(Transform target) => _target = target;
-
-        private void Spawn()
+        public void Initialize(GameEvents events, Transform target)
         {
-            Vector3 pos = transform.position;
-            pos.z += Random.Range(-_randomOffsetZ, _randomOffsetZ);
-
-            Enemy enemy = _pool.Get();
-            enemy.transform.position = pos;
-            enemy.Init(_target);
-            enemy.Died += OnEnemyDied;
+            Unsubscribe();
+            _events = events;
+            _target = target;
+            Subscribe();
         }
 
-         private void Update()
+        private void OnEnable() => Subscribe();
+
+        private void OnDisable() => Unsubscribe();
+
+        private void OnDestroy() => Unsubscribe();
+
+        private void Subscribe()
         {
+            if (_events == null || _subscribed) return;
+            _subscribed = true;
+            _events.GameStarted += OnGameStarted;
+            _events.EnemyDied += OnEnemyDied;
+        }
+
+        private void Unsubscribe()
+        {
+            if (_events == null || !_subscribed) return;
+            _subscribed = false;
+            _events.GameStarted -= OnGameStarted;
+            _events.EnemyDied -= OnEnemyDied;
+        }
+
+        private void Update()
+        {
+            if (_events == null || !_events.IsRunning) return;
+
             _timer += Time.deltaTime;
             if (_timer < _interval) return;
 
@@ -37,10 +60,35 @@ namespace Game.Enemy
             Spawn();
         }
 
+        private void OnGameStarted()
+        {
+            _timer = 0f;
+            ReleaseAll();
+        }
+
+        private void Spawn()
+        {
+            if (_enemyPrefab == null) return;
+
+            Vector3 position = transform.position;
+            position.z += Random.Range(-_randomOffsetZ, _randomOffsetZ);
+
+            Enemy enemy = _pool.Get();
+            enemy.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 90f, 0f));
+            enemy.Initialize(_events, _target);
+            _activeEnemies.Add(enemy);
+        }
+
         private void OnEnemyDied(Enemy enemy)
         {
-            enemy.Died -= OnEnemyDied;
+            if (!_activeEnemies.Remove(enemy)) return;
             _pool.Release(enemy);
+        }
+
+        private void ReleaseAll()
+        {
+            foreach (Enemy enemy in _activeEnemies) _pool.Release(enemy);
+            _activeEnemies.Clear();
         }
     }
 }

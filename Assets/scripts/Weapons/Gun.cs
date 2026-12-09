@@ -6,39 +6,44 @@ namespace Game.Weapons
 {
     public sealed class Gun : MonoBehaviour
     {
-        [SerializeField] private Bullet _bulletPrefab;
-        [SerializeField] private Transform _muzzle;
         [SerializeField] private WeaponConfig _config;
-        
-        [SerializeField] private Vector3 _shootDirectionOffset; 
+        [SerializeField] private Vector3 _muzzleOffset = new(0f, 0.15f, 0.55f);
 
-        private PrefabPool<Bullet> _pool;
+        private GameEvents _events;
+        private Transform _owner;
         private float _timer;
 
-        private void Awake() => _pool = new PrefabPool<Bullet>(_bulletPrefab, transform);
+        public void Initialize(GameEvents events, Transform owner)
+        {
+            _events = events;
+            _owner = owner;
+            _timer = 0f;
+        }
 
         private void Update()
         {
+            if (_events == null || !_events.IsRunning || _owner == null) return;
+
             _timer += Time.deltaTime;
             if (_timer < _config.Interval) return;
 
-            _timer = 0f;
+            _timer %= _config.Interval;
             Fire();
         }
 
         private void Fire()
         {
-            Bullet bullet = _pool.Get();
-            bullet.transform.SetParent(null);
-            bullet.transform.SetPositionAndRotation(_muzzle.position, _muzzle.rotation);
-            bullet.Init(_config.Damage, _config.BulletLifetime, OnBulletReleased);
+            Vector3 position = _owner.position
+                + (_owner.rotation * _muzzleOffset);
+            Vector3 direction = _owner.forward;
 
-            Vector3 shootDirection = transform.forward;
-
-            bullet.Launch(shootDirection, _config.ShootForce);
-            Debug.DrawRay(_muzzle.position, shootDirection * 10f, Color.red, 1f);
+            _events.PublishWeaponFire(
+                position,
+                _owner.rotation,
+                direction,
+                _config.Damage,
+                _config.ShootForce,
+                _config.BulletLifetime);
         }
-
-        private void OnBulletReleased(Bullet bullet) => _pool.Release(bullet);
     }
 }
