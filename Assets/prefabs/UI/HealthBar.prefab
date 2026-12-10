@@ -67,8 +67,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fd9b38823ec5b0246b642f222146964e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.UI.HealthBar.HealthBarPositioner
-  _target: {fileID: 8954952449677818898, guid: f70369197d13e9b499da8284938a7088, type: 3}
+  m_EditorClassIdentifier: Assembly-CSharp::Game.UI.HealthBar.HealthBarView
+  _document: {fileID: 2429178239311623673}
   _worldOffset: {x: 0, y: 1.3, z: 0}
-  _healthPercent: 100
   _baseDistance: 15

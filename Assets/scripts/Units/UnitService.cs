@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using Game.Configs;
+using Game.Core.Entities;
+using Game.Core.Events;
+using Game.Core.Motion;
+using Game.Core.Pooling;
+using Game.Events;
+using Game.Weapons;
+using UnityEngine;
+
+namespace Game.Units
+{
+    /// <summary>
+    /// Сервис отряда: владеет пулом и списком юнитов, ведёт их реестр.
+    /// Реагирует на <see cref="UnitDiedEvent"/> и сообщает об изменении состава.
+    /// Не знает о вводе, врагах и бонусах.
+    /// </summary>
+    public sealed class UnitService : MonoBehaviour, IUnitService
+    {
+        [SerializeField] private Unit _unitPrefab;
+        [SerializeField] private UnitConfig _unitConfig;
+        [SerializeField] private PlayerConfig _playerConfig;
+        [SerializeField] private Transform _unitsParent;
+        [SerializeField] private Vector3 _firstSpawnOffset = new(0.3f, 0f, 0.4f);
+
+        private readonly List<Unit> _units = new();
+
+        private EntityRegistry<Unit> _registry;
+        private PrefabPool<Unit> _pool;
+        private UnitPlacement _placement;
+        private IEventBus _events;
+        private IMovementSpeedProvider _speedProvider;
+        private IWeaponHitHandler _weaponHitHandler;
+
+        public IReadOnlyList<Unit> Units => _units;
+        public int Count => _units.Count;
+        public int Max => _playerConfig.MaxUnits;
+        public bool HasFreeSlot => Count < Max;
+
+        public event Action Changed;
+
+        public void Compose(
+            IEventBus events,
+            EntityRegistry<Unit> registry,
+            IMovementSpeedProvider speedProvider,
+            IWeaponHitHandler weaponHitHandler)
+        {
+            Dispose();
+
+            _events = events;
+            _registry = registry;
+            _speedProvider = speedProvider;
+            _weaponHitHandler = weaponHitHandler;
+            _placement = new UnitPlacement(_unitConfig, _firstSpawnOffset);
+
+            Transform parent = _unitsParent != null ? _unitsParent : transform;
+            _pool = new PrefabPool<Unit>(_unitPrefab, parent);
+
+            _events.Subscribe<UnitDiedEvent>(OnUnitDied);
+        }
+
+        public Unit Spawn(Vector3 origin)
+        {
+            if (!HasFreeSlot)
+            {
+                Debug.LogWarning($"[{nameof(UnitService)}] Достигнут лимит отряда ({Max})");
+                return null;
+            }
+
+            if (_pool == null || _unitPrefab == null)
+            {
+                Debug.LogWarning($"[{nameof(UnitService)}] Пул юнитов не инициализирован");
+                return null;
+            }
+
+            Unit unit = _pool.Get();
+            unit.MoveTo(_placement.FindFreePosition(_units, origin));
+            unit.Compose(_events, _speedProvider, _weaponHitHandler);
+
+            _units.Add(unit);
+            _registry.Add(unit);
+            Changed?.Invoke();
+
+            return unit;
+        }
+
+        public void Remove(Unit unit)
+        {
+            if (unit == null) return;
+            if (!_units.Remove(unit)) return;
+
+            _registry.Remove(unit);
+            _pool.Release(unit);
+            Changed?.Invoke();
+        }
+
+        public void RemoveRange(int count)
+        {
+            for (int i = 0; i < count && _units.Count > 0; i++)
+            {
+                Remove(_units[^1]);
+            }
+        }
+
+        private void OnUnitDied(UnitDiedEvent died) => Remove(died.Unit);
+
+        public void Dispose()
+        {
+            _events?.Unsubscribe<UnitDiedEvent>(OnUnitDied);
+
+            _units.Clear();
+            _registry?.Clear();
+            _events = null;
+        }
+
+        private void OnDestroy() => Dispose();
+    }
+}
