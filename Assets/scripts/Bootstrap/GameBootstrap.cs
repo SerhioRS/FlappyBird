@@ -6,10 +6,13 @@ using Game.Core.Loop;
 using Game.Core.Pooling;
 using Game.Economy;
 using Game.Enemies;
+using Game.Events;
+using Game.Expiriance;
 using Game.Player;
 using Game.Shop;
 using Game.UI.DamageNumber;
 using Game.UI.HealthBar;
+using Game.UI.LevelUIController;
 using Game.UI.ShopUIController;
 using Game.Units;
 using Game.Upgrades;
@@ -57,6 +60,12 @@ namespace Game.Bootstrap
         [Header("UI")]
         [SerializeField] private ShopUIController _shopUI;
         [SerializeField] private DamageNumberUIManager _damageNumbers;
+        [SerializeField] private LevelUIController _levelUI;
+
+        [Header("Проггрессия")]
+        [SerializeField] private int _startLevel = 1;
+
+        private ExpirianceService _expService;
 
         private void Awake()
         {
@@ -70,8 +79,22 @@ namespace Game.Bootstrap
            _damageNumbers.Compose(_events, _cameras);
             ComposeTargeting();
             ComposeEnemies();
+            ComposeExpService();
+            _levelUI.Compose(_events);
             ComposeBuffs();
             ComposeBlood();
+        }
+
+        private void ComposeExpService()
+        {
+            _expService = new ExpirianceService(_events);
+
+            _events.Subscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
+        }
+
+        private void OnEnemyDiedForExp(EnemyDiedEvent e)
+        {
+            _expService.AddExp(e.ExpReward); 
         }
 
         private void ComposeEconomy()
@@ -146,6 +169,9 @@ namespace Game.Bootstrap
             _entities?.Clear();
 
              _decalPool = null;
+
+             _events?.Unsubscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
+             _expService.Dispose();
         }
     }
 }

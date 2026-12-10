@@ -1,3 +1,4 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:VisualElement name="damage-root" style="flex-grow: 1; pointer-events: none;" />
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/prefabs/UI/Damage/DamageStyle.uss?fileID=7433441132597879392&amp;guid=5a3a89dd7ff09c646adc8c6bffe4037a&amp;type=3#DamageStyle"/>
+    <ui:VisualElement name="damage-root" style="flex-grow: 1; pointer-events: none;"/>
 </ui:UXML>

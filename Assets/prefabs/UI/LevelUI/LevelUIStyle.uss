@@ -1,0 +1,90 @@
+/* --- КОНТЕЙНЕР ПО ЦЕНТРУ СВЕРХУ --- */
+.level-bar-container {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    translate: -50% 0; /* Центрируем по горизонтали */
+    flex-direction: row;
+    align-items: center;
+    pointer-events: none; /* Не блокируем клики по игре */
+}
+
+/* --- БЕЙДЖИ УРОВНЕЙ --- */
+.level-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+    z-index: 10; /* Чтобы были поверх полоски */
+}
+
+.current-badge {
+    background-color: #1A1A20;
+    border-color: #FFD700; /* Золотой */
+    border-bottom-width: 4px; /* Объемный эффект */
+}
+
+.next-badge {
+    background-color: rgba(15, 15, 20, 0.8);
+    border-color: #444; /* Темный, так как это будущее */
+}
+
+.level-label {
+    font-size: 22px;
+    color: white;
+    -unity-font-style: bold;
+    text-shadow: 1px 1px 2px black;
+}
+
+.next-badge .level-label {
+    color: #888; /* Приглушенный цвет для будущего лвла */
+}
+
+/* --- ПОЛОСКА ОПЫТА --- */
+.exp-bar-background {
+    width: 300px;
+    height: 20px;
+    background-color: rgba(15, 15, 20, 0.9);
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: #333;
+    margin-left: -10px; /* Заводим под бейджи */
+    margin-right: -10px;
+    overflow: hidden; /* Обрезаем заливку по краям */
+    justify-content: center;
+    align-items: center;
+}
+
+.exp-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 0%; /* Начальная ширина */
+    background-color: #00E5FF; /* Неоновый голубой */
+    border-radius: 8px;
+    
+    /* МАГИЯ АНИМАЦИИ: плавное изменение ширины */
+    transition-property: width, background-color;
+    transition-duration: 0.4s;
+    transition-timing-function: ease-out;
+}
+
+/* Текст опыта (поверх полоски) */
+.exp-text-label {
+    position: absolute;
+    font-size: 12px;
+    color: #FFFFFF;
+    -unity-font-style: bold;
+    text-shadow: 1px 1px 1px black;
+    z-index: 5;
+}
+
+/* --- ЭФФЕКТЫ УРОВНЯ (Добавим позже через C#) --- */
+.level-up-pulse {
+    scale: 1.15 1.15;
+    transition-property: scale;
+    transition-duration: 0.2s;
+}

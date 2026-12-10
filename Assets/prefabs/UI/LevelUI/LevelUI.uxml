@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="level-bar-container" class="level-bar-container">
+        
+        <!-- Левый бейдж (Текущий уровень) -->
+        <ui:VisualElement class="level-badge current-badge">
+            <ui:Label text="1" name="current-level-label" class="level-label" />
+        </ui:VisualElement>
+
+        <!-- Центральная полоска опыта -->
+        <ui:VisualElement class="exp-bar-background">
+            <!-- Фон с заливкой -->
+            <ui:VisualElement name="exp-bar-fill" class="exp-bar-fill" />
+            
+            <!-- Текст опыта поверх полоски -->
+            <ui:Label text="0 / 100 EXP" name="exp-text-label" class="exp-text-label" />
+        </ui:VisualElement>
+
+        <!-- Правый бейдж (Следующий уровень) -->
+        <ui:VisualElement class="level-badge next-badge">
+            <ui:Label text="2" name="next-level-label" class="level-label" />
+        </ui:VisualElement>
+        
+    </ui:VisualElement>
+</ui:UXML>

@@ -9,6 +9,7 @@ namespace Game.Events
     {
         public readonly Enemy Enemy;
         public readonly int Reward;
-        public EnemyDiedEvent(Enemy enemy, int reward) { Enemy = enemy; Reward = reward;}
+        public readonly float ExpReward;
+        public EnemyDiedEvent(Enemy enemy, int reward, float expReward) { Enemy = enemy; Reward = reward; ExpReward = expReward;}
     }
 }

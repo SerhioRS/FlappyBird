@@ -88,7 +88,7 @@ namespace Game.Enemies
 
         private void OnHealthChanged(Health health) => _healthBar?.Refresh(health);
 
-        private void OnDied(Health health) => _events?.Publish(new EnemyDiedEvent(this, 20));
+        private void OnDied(Health health) => _events?.Publish(new EnemyDiedEvent(this, 20, 20));
 
         private void OnDisable()
         {
