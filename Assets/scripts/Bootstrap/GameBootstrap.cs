@@ -8,6 +8,7 @@ using Game.Economy;
 using Game.Enemies;
 using Game.Player;
 using Game.Shop;
+using Game.UI.DamageNumber;
 using Game.UI.HealthBar;
 using Game.UI.ShopUIController;
 using Game.Units;
@@ -55,6 +56,7 @@ namespace Game.Bootstrap
 
         [Header("UI")]
         [SerializeField] private ShopUIController _shopUI;
+        [SerializeField] private DamageNumberUIManager _damageNumbers;
 
         private void Awake()
         {
@@ -65,7 +67,7 @@ namespace Game.Bootstrap
             ComposePlayer();
             ComposeEconomy();
             ComposeUnits();
-           
+           _damageNumbers.Compose(_events, _cameras);
             ComposeTargeting();
             ComposeEnemies();
             ComposeBuffs();

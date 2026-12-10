@@ -48,6 +48,7 @@ namespace Game.Units
 
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
+            _health.Damaged += OnDamaged;
             _health.ResetTo(_config.HitPoints);
 
             _weapon?.Compose(weaponHitHandler, upgrades);
@@ -55,6 +56,15 @@ namespace Game.Units
             _events.Publish(new UnitSpawnedEvent(this));
 
             _events.Publish(new UnitHealthChangedEvent(this, _health.Current, _health.Max));
+        }
+
+        private void OnDamaged(Health health, float amount)
+        {
+            bool isCritical = amount >= Mathf.CeilToInt(_health.Max * 0.3f);   // крит = ≥30% HP
+            _events?.Publish(new DamageNumberEvent(
+                transform.position + Vector3.up * 1.2f,
+                amount,
+                isCritical));
         }
 
         public void MoveTo(Vector3 position) => transform.position = position;
@@ -88,6 +98,7 @@ namespace Game.Units
         {
             _health.Changed -= OnHealthChanged;
             _health.Died -= OnDied;
+            _health.Damaged -= OnDamaged;
         }
     }
 }

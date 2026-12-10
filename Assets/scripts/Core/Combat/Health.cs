@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Game.Core.Combat
 {
@@ -17,6 +18,7 @@ namespace Game.Core.Combat
 
         public event Action<Health> Changed;
         public event Action<Health> Died;
+        public event Action<Health, float> Damaged;
 
         public float Max => _max;
         public float Current => _current;
@@ -39,8 +41,17 @@ namespace Game.Core.Combat
         {
             if (!_initialized || amount <= 0f || !IsAlive) return;
 
+            float previous = _current;
             _current = _current - amount > 0f ? _current - amount : 0f;
+            float actual = previous - _current;
+
             Changed?.Invoke(this);
+
+            if (actual > 0f)
+            {
+                Debug.Log($"[Health] Damaged: actual={actual}, hasSubscribers={Damaged != null}");
+                Damaged?.Invoke(this, actual);
+            }
 
             if (!IsAlive) Died?.Invoke(this);
         }

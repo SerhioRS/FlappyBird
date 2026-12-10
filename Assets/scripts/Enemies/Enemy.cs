@@ -47,6 +47,7 @@ namespace Game.Enemies
 
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
+            _health.Damaged += OnDamaged;
             _health.ResetTo(_config.HitPoints);
         }
 
@@ -77,10 +78,6 @@ namespace Game.Enemies
             _healthBar = null;
         }
 
-        /// <summary>
-        /// Контактный урон: враг сообщает о столкновении, юнит сам решает, как его применить.
-        /// Владелец юнита определяется реестром, без поиска компонентов.
-        /// </summary>
         private void OnCollisionEnter(Collision other)
         {
             if (_units == null) return;
@@ -103,6 +100,16 @@ namespace Game.Enemies
         {
             _health.Changed -= OnHealthChanged;
             _health.Died -= OnDied;
+            _health.Damaged -= OnDamaged;
+        }
+
+        private void OnDamaged(Health health, float amount)
+        {
+            _events?.Publish(new DamageNumberEvent(
+                transform.position + Vector3.up * 1.2f, 
+                amount,               
+                isCritical: amount >= health.Max * 0.3f
+            ));
         }
     }
 }

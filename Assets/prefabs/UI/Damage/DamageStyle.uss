@@ -1,0 +1,42 @@
+/* ============================================================
+   ПЛАВАЮЩИЕ ЧИСЛА УРОНА (DamageNumberUIManager)
+   Привязывается только к UIDocument объекта DamageNumbers.
+   ============================================================ */
+
+/* Корень документа: пропускаем клики сквозь, чтобы числа не
+   блокировали кнопки магазина, которые могут под ними оказаться. */
+#damage-root {
+    flex-grow: 1;
+    pointer-events: none;
+}
+
+/* Обычное число урона */
+.damage-number {
+    position: absolute;
+    font-size: 28px;
+    color: #FFFFFF;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85);
+
+    padding: 4px 10px;
+
+    /* Без этого scale растёт из левого верхнего угла —
+       при стартовом 1.8f число «уезжает» вбок от точки попадания. */
+    transform-origin: center center;
+
+    /* Числа не должны перехватывать клики. */
+    pointer-events: none;
+
+    /* Начальное состояние. Анимацию ведёт C# (opacity/scale/left/top),
+       но здесь важно задать 0, чтобы первый кадр был «невидимым»
+       и появление читалось как вспышка. */
+    opacity: 0;
+}
+
+/* Критическое попадание — крупнее, золотое, с «свечением» */
+.damage-number--critical {
+    font-size: 38px;
+    color: #FFD700;
+    text-shadow: 2px 2px 0 #FF6B00, 0 0 10px rgba(255, 200, 0, 0.7);
+}
