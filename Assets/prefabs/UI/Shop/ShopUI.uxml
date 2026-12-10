@@ -7,7 +7,7 @@
         </ui:VisualElement>
         <ui:VisualElement name="shop-panel" class="shop-panel" style="display: none;">
             <ui:Label text="МАГАЗИН БАФОВ" class="shop-title"/>
-            <ui:ScrollView class="shop-scroll">
+            <ui:ScrollView class="shop-scroll" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden">
                 <ui:VisualElement name="shop-items-container" class="shop-items-container"/>
             </ui:ScrollView>
             <ui:Button text="ЗАКРЫТЬ" name="close-button" class="close-button"/>
