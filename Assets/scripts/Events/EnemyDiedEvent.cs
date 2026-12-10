@@ -8,7 +8,7 @@ namespace Game.Events
     public readonly struct EnemyDiedEvent
     {
         public readonly Enemy Enemy;
-
-        public EnemyDiedEvent(Enemy enemy) => Enemy = enemy;
+        public readonly int Reward;
+        public EnemyDiedEvent(Enemy enemy, int reward) { Enemy = enemy; Reward = reward;}
     }
 }

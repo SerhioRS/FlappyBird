@@ -96,7 +96,6 @@ namespace Game.Buffs
 
             if (_registry != null && _pool != null)
             {
-                // Возвращаем все летающие бонусы обратно в пул, чтобы они скрылись
                 for (int i = _registry.Items.Count - 1; i >= 0; i--)
                 {
                     _pool.Release(_registry.Items[i]);
