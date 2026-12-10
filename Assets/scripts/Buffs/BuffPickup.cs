@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Game.Buffs
 {
     /// <summary>
-    /// Бонус в мире. Единственная ответственность: двигаться, жить ограниченное время
+    /// Бонус  в мире. Единственная ответственность: двигаться, жить ограниченное время
     /// и сообщить событием о подборе. Что делать с бонусом — решает сервис.
     /// Владелец коллайдера определяется по реестру, без GetComponent в рантайме.
     /// </summary>
@@ -67,12 +67,21 @@ namespace Game.Buffs
             Deactivate();
         }
 
-        private void Deactivate()
+       private void Deactivate()
         {
             if (!_active) return;
 
             _active = false;
-            _release?.Invoke(this);
+
+            if (_release == null)
+            {
+                Debug.LogError("[Buff] _release == null — объект не скроется!", this);
+                return;
+            }
+
+            Debug.Log($"[Buff] calling _release for {name}", this);
+            _release.Invoke(this);
+            Debug.Log($"[Buff] after _release: activeSelf = {gameObject.activeSelf}", this);
         }
     }
 }

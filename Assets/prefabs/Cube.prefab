@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 4482041082915745778}
   - component: {fileID: 4689776255528105659}
   - component: {fileID: 1081599378816232202}
-  - component: {fileID: 4585015991250916789}
   m_Layer: 0
   m_Name: Cube
   m_TagString: Untagged
@@ -113,16 +112,3 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &4585015991250916789
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2013983359704722550}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7fdf756c7e3926345915b71c0d1fe16b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Buffs.BuffPickup
-  _config: {fileID: 11400000, guid: f4e94761feba0fe4cbc2c5e1f3103db5, type: 2}

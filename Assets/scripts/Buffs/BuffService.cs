@@ -37,7 +37,8 @@ namespace Game.Buffs
             IGameLoop loop,
             EntityIndex index,
             IBuffEffect positiveEffect,
-            IBuffEffect negativeEffect)
+            IBuffEffect negativeEffect
+            )
         {
             Dispose();
 
@@ -49,7 +50,7 @@ namespace Game.Buffs
             _positiveEffect = positiveEffect;
             _negativeEffect = negativeEffect;
 
-            _pool = new PrefabPool<BuffPickup>(_buffPrefab, transform);
+            _pool = new PrefabPool<BuffPickup>(_buffPrefab ,transform);
             _interval = _intervalMax;
 
             _events.Subscribe<BuffCollectedEvent>(OnBuffCollected);
@@ -86,13 +87,21 @@ namespace Game.Buffs
             else if (collected.Score < 0) _negativeEffect?.Apply(collected.Score, collected.Position);
         }
 
-        private void OnPickupReleased(BuffPickup pickup) => _registry.Remove(pickup);
+        private void OnPickupReleased(BuffPickup pickup) {_registry.Remove(pickup); _pool.Release(pickup);}
 
         public void Dispose()
         {
             _events?.Unsubscribe<BuffCollectedEvent>(OnBuffCollected);
-
             if (_loop != null) _loop.Updated -= OnTick;
+
+            if (_registry != null && _pool != null)
+            {
+                // Возвращаем все летающие бонусы обратно в пул, чтобы они скрылись
+                for (int i = _registry.Items.Count - 1; i >= 0; i--)
+                {
+                    _pool.Release(_registry.Items[i]);
+                }
+            }
 
             _registry?.Clear();
             _events = null;
