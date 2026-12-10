@@ -9,6 +9,8 @@ namespace Game.Blood
     /// <summary>
     /// Спавн декалей крови по событиям столкновения партиклов.
     /// Кому принадлежит объект, определяется реестром — без GetComponent в рантайме.
+    /// Префаб создаётся в рантайме (снарядом), поэтому зависимости берутся из
+    /// <see cref="GameContext"/>, а точечный <see cref="Compose"/> позволяет переопределить их.
     /// </summary>
     public sealed class BloodDecalSpawner : MonoBehaviour
     {
@@ -26,21 +28,35 @@ namespace Game.Blood
         private EntityRegistry<Enemy> _enemies;
         private EntityRegistry<Unit> _units;
 
+        /// <summary>
+        /// Внедряет реестры явно. Если не вызывался (объект создан эффектом),
+        /// зависимости берутся из <see cref="GameContext"/>.
+        /// </summary>
         public void Compose(EntityIndex index)
         {
+            if (index == null) return;
+
             _enemies = index.Enemies;
             _units = index.Units;
         }
 
-        private void OnDisable()
+        private bool TryResolveRegistries()
         {
-            _enemies = null;
-            _units = null;
+            if (_enemies != null && _units != null) return true;
+
+            EntityIndex index = GameContext.Entities;
+            if (index == null) return false;
+
+            _enemies = index.Enemies;
+            _units = index.Units;
+            return true;
         }
 
         private void OnParticleCollision(GameObject other)
         {
             if (_bloodDecalPrefab == null || _particleSystem == null || other == null) return;
+            if (!TryResolveRegistries()) return;
+
             if (_enemies.TryGetOwner(other, out _) || _units.TryGetOwner(other, out _)) return;
 
             int count = _particleSystem.GetCollisionEvents(other, _collisionEvents);
@@ -65,6 +81,12 @@ namespace Game.Blood
             decal.transform.localScale = new Vector3(scale, scale, 1f);
 
             Destroy(decal, _decalLifeTime);
+        }
+
+        private void OnDisable()
+        {
+            _enemies = null;
+            _units = null;
         }
     }
 }
