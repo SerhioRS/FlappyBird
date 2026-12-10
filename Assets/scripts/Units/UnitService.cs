@@ -6,6 +6,8 @@ using Game.Core.Events;
 using Game.Core.Motion;
 using Game.Core.Pooling;
 using Game.Events;
+using Game.UI.HealthBar;
+using Game.Upgrades;
 using Game.Weapons;
 using UnityEngine;
 
@@ -39,12 +41,21 @@ namespace Game.Units
         public bool HasFreeSlot => Count < Max;
 
         public event Action Changed;
+        private PlayerUpgrades _upgrades;
+
+       [SerializeField] private GameObject _healthBarPrefab;
+        private ICameraProvider _cameras;
+        private IHealthBarFactory _healthBarFactory;
+        private readonly Dictionary<Unit, HealthBarView> _healthBars = new();
 
         public void Compose(
             IEventBus events,
             EntityRegistry<Unit> registry,
             IMovementSpeedProvider speedProvider,
-            IWeaponHitHandler weaponHitHandler)
+            IWeaponHitHandler weaponHitHandler,
+            PlayerUpgrades upgrades,
+            IHealthBarFactory healthBarFactory,
+            ICameraProvider cameras)
         {
             Dispose();
 
@@ -52,8 +63,11 @@ namespace Game.Units
             _registry = registry;
             _speedProvider = speedProvider;
             _weaponHitHandler = weaponHitHandler;
+             _cameras = cameras;
+            _healthBarFactory = healthBarFactory;
+            _upgrades = upgrades;
             _placement = new UnitPlacement(_unitConfig, _firstSpawnOffset);
-
+           
             Transform parent = _unitsParent != null ? _unitsParent : transform;
             _pool = new PrefabPool<Unit>(_unitPrefab, parent);
 
@@ -76,10 +90,16 @@ namespace Game.Units
 
             Unit unit = _pool.Get();
             unit.MoveTo(_placement.FindFreePosition(_units, origin));
-            unit.Compose(_events, _speedProvider, _weaponHitHandler);
+            unit.Compose(_events, _speedProvider, _weaponHitHandler, _upgrades);
 
             _units.Add(unit);
             _registry.Add(unit);
+
+            if(_healthBarFactory != null || _healthBarPrefab != null)
+            {
+                HealthBarView bar = _healthBarFactory.Create(_healthBarPrefab, unit.transform, unit.Health, _cameras);
+            }
+
             Changed?.Invoke();
 
             return unit;
@@ -89,6 +109,12 @@ namespace Game.Units
         {
             if (unit == null) return;
             if (!_units.Remove(unit)) return;
+            
+            if (_healthBars.TryGetValue(unit, out HealthBarView bar))
+            {
+                if (bar != null) Destroy(bar.gameObject);
+                _healthBars.Remove(unit);
+            }
 
             _registry.Remove(unit);
             _pool.Release(unit);
@@ -108,6 +134,18 @@ namespace Game.Units
         public void Dispose()
         {
             _events?.Unsubscribe<UnitDiedEvent>(OnUnitDied);
+
+            foreach (var bar in _healthBars.Values)
+                if (bar != null) Destroy(bar.gameObject);
+            _healthBars.Clear();
+
+            if(_pool != null)
+            {
+                 for (int i = _units.Count - 1; i >= 0; i--)
+                 {
+                     _pool.Release(_units[i]);
+                 }
+            }
 
             _units.Clear();
             _registry?.Clear();

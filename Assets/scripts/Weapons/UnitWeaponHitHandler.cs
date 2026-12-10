@@ -4,6 +4,7 @@ using Game.Core.Events;
 using Game.Enemies;
 using Game.Events;
 using Game.Units;
+using Game.Upgrades;
 using Game.World;
 using UnityEngine;
 
@@ -23,13 +24,16 @@ namespace Game.Weapons
         private readonly EntityRegistry<BuffPickup> _buffs;
 
         private readonly IEventBus _events;
+        private readonly PlayerUpgrades _upgrades;
 
-        public UnitWeaponHitHandler(EntityIndex index, IEventBus events)
+        public UnitWeaponHitHandler(EntityIndex index, IEventBus events, PlayerUpgrades upgrades)
         {
             _ownUnits = index.Units;
             _enemies = index.Enemies;
             _buffs = index.Buffs;
             _events = events;
+            _upgrades = upgrades;
+
         }
 
         public bool TryConsume(Bullet bullet, Collider other, out Vector3 point, out Vector3 normal)
@@ -55,7 +59,8 @@ namespace Game.Weapons
             _events.Publish(new EntityHitEvent(point, normal));
 
             ResolveImpact(bullet, out point, out normal);
-            enemy.Health.TakeDamage(bullet.Damage);
+            float actualDamage = bullet.Damage * _upgrades.DamageMultiplier;
+            enemy.Health.TakeDamage(actualDamage);
             return true;
         }
 

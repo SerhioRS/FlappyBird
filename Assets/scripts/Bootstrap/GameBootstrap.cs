@@ -4,10 +4,14 @@ using Game.Core.Entities;
 using Game.Core.Events;
 using Game.Core.Loop;
 using Game.Core.Pooling;
+using Game.Economy;
 using Game.Enemies;
 using Game.Player;
+using Game.Shop;
 using Game.UI.HealthBar;
+using Game.UI.ShopUIController;
 using Game.Units;
+using Game.Upgrades;
 using Game.Weapons;
 using Game.World;
 using UnityEngine;
@@ -33,13 +37,24 @@ namespace Game.Bootstrap
         [Header("Кровь")]
         [SerializeField] private BloodDecalSpawner _bloodDecalSpawner;
         [SerializeField] private BloodDecal _bloodDecalPrefab;
+
         
-
-
         private EntityIndex _entities;
         private IEventBus _events;
         private ICameraProvider _cameras;
         private PrefabPool<BloodDecal> _decalPool;
+
+        [Header("Экономика")]
+        [SerializeField] private Transform _unitSpawnPoint;
+        [SerializeField] private int _startMoney = 0;
+
+        private Wallet _wallet;
+        private PlayerUpgrades _upgrades;
+        private ShopService _shopService;
+        private MoneyRewardService _rewardService;
+
+        [Header("UI")]
+        [SerializeField] private ShopUIController _shopUI;
 
         private void Awake()
         {
@@ -48,20 +63,36 @@ namespace Game.Bootstrap
             _cameras = new CameraProvider();
 
             ComposePlayer();
+            ComposeEconomy();
             ComposeUnits();
+           
             ComposeTargeting();
             ComposeEnemies();
             ComposeBuffs();
             ComposeBlood();
         }
 
+        private void ComposeEconomy()
+        {
+            _wallet = new Wallet(_events, _startMoney);
+            _upgrades = new PlayerUpgrades();
+            _shopService = new ShopService(_wallet, _events);
+            _rewardService = new MoneyRewardService(_events, _wallet);
+
+            _shopService.Register(new ShopItem(1, "Солдат", 100, new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
+            _shopService.Register(new ShopItem(2, "Урон +10%", 50, new DamageUpgrade(_upgrades, 0.1f)));
+            _shopService.Register(new ShopItem(3, "Скорострельность +15%", 75, new FirerateUpgrade(_upgrades, 0.15f)));
+
+            _shopUI.Compose(_events, _shopService, _wallet);
+        }
+
         private void ComposePlayer() => _player.Compose(new KeyboardPlayerInput(), _gameLoop);
 
         private void ComposeUnits()
         {
-            var hitHandler = new UnitWeaponHitHandler(_entities, _events);
+            var hitHandler = new UnitWeaponHitHandler(_entities, _events, _upgrades);
 
-            _unitService.Compose(_events, _entities.Units, _player.Movement, hitHandler);
+            _unitService.Compose(_events, _entities.Units, _player.Movement, hitHandler, _upgrades, new HealthBarFactory(), _cameras);
             _unitService.Spawn(_player.transform.position);
         }
 

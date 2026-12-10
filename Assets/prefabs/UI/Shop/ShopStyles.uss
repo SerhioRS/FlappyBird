@@ -1,0 +1,171 @@
+/* --- ОБЩИЕ НАСТРОЙКИ --- */
+.root-container {
+    flex-grow: 1;
+    /* Чтобы UI не блокировал клики мыши там, где нет кнопок */
+    pointer-events: none; 
+}
+
+/* --- СЧЕТЧИК ДЕНЕГ --- */
+.money-panel {
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(15, 15, 20, 0.85);
+    border-radius: 40px;
+    padding: 8px 20px;
+    border-color: #333;
+    border-width: 2px;
+}
+
+.coin-icon {
+    width: 30px;
+    height: 30px;
+    background-color: #FFD700; /* Золотой */
+    border-radius: 15px;
+    margin-right: 10px;
+    /* Имитация блика на монете */
+    border-left-width: 3px;
+    border-left-color: #FFF8B0;
+}
+
+.money-label {
+    font-size: 28px;
+    color: #FFD700;
+    -unity-font-style: bold;
+    text-shadow: 1px 1px 2px black;
+}
+
+/* --- ПАНЕЛЬ МАГАЗИНА --- */
+.shop-panel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%; /* Центрирование */
+    width: 700px;
+    height: 600px;
+    background-color: rgba(20, 20, 25, 0.95);
+    border-radius: 15px;
+    border-width: 2px;
+    border-color: #00E5FF; /* Неоновый голубой */
+    padding: 20px;
+    pointer-events: auto; /* Включаем клики для панели */
+    
+    /* Тень (в UI Toolkit это делается через border или хack, но попробуем так) */
+    border-bottom-width: 6px;
+    border-bottom-color: rgba(0, 229, 255, 0.4);
+}
+
+.shop-title {
+    font-size: 36px;
+    color: white;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-bottom: 20px;
+    letter-spacing: 2px;
+}
+
+.shop-scroll {
+    flex-grow: 1;
+    margin-bottom: 20px;
+}
+
+.shop-items-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+/* --- КАРТОЧКА ТОВАРА --- */
+.shop-item {
+    width: 48%; /* Две карточки в ряд */
+    background-color: #2A2A30;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-width: 2px;
+    border-color: transparent;
+    transition-property: border-color, scale;
+    transition-duration: 0.2s;
+}
+
+.shop-item:hover {
+    border-color: #00E5FF;
+    scale: 1.02 1.02; /* Легкое увеличение при наведении */
+}
+
+.item-title {
+    font-size: 22px;
+    color: white;
+    -unity-font-style: bold;
+    margin-bottom: 5px;
+}
+
+.item-desc {
+    font-size: 14px;
+    color: #AAAAAA;
+    margin-bottom: 15px;
+    flex-grow: 1;
+    white-space: normal; /* Перенос текста */
+}
+
+.item-price {
+    font-size: 20px;
+    color: #FFD700;
+    -unity-font-style: bold;
+    margin-bottom: 10px;
+}
+
+.buy-button {
+    background-color: #00E5FF;
+    color: #000;
+    border-radius: 5px;
+    height: 35px;
+    -unity-font-style: bold;
+    border-width: 0;
+    transition-property: background-color;
+    transition-duration: 0.1s;
+}
+
+.buy-button:hover {
+    background-color: #80F2FF;
+}
+
+.buy-button:active {
+    background-color: #00B3CC;
+}
+
+.buy-button:disabled {
+    background-color: #444;
+    color: #888;
+}
+
+/* --- КНОПКИ УПРАВЛЕНИЯ --- */
+.open-shop-button {
+    position: absolute;
+    bottom: 30px;
+    right: 30px;
+    width: 150px;
+    height: 50px;
+    background-color: #FF007F; /* Розовый неон */
+    color: white;
+    border-radius: 25px;
+    -unity-font-style: bold;
+    font-size: 18px;
+    border-width: 0;
+    pointer-events: auto;
+}
+
+.close-button {
+    height: 40px;
+    background-color: transparent;
+    border-color: #FF007F;
+    border-width: 2px;
+    color: #FF007F;
+    border-radius: 5px;
+    -unity-font-style: bold;
+}
+.close-button:hover {
+    background-color: rgba(255, 0, 127, 0.1);
+}

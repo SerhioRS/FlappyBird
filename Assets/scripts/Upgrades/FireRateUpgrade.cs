@@ -12,6 +12,6 @@ namespace Game.Upgrades
             _amount = amount;
         }
 
-        public void Apply() => _upgrades.AddDamage(_amount);
+        public void Apply() => _upgrades.AddFireRate(_amount);
     }
 }

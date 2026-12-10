@@ -1,5 +1,6 @@
 using Game.Configs;
 using Game.Core.Pooling;
+using Game.Upgrades;
 using UnityEngine;
 
 namespace Game.Weapons
@@ -18,21 +19,39 @@ namespace Game.Weapons
         private IWeaponHitHandler _hitHandler;
         private float _timer;
 
-        public void Compose(IWeaponHitHandler hitHandler)
+        private PlayerUpgrades _upgrades;
+
+        public void Compose(IWeaponHitHandler hitHandler, PlayerUpgrades upgrades)
         {
+            _upgrades = upgrades;
             _hitHandler = hitHandler;
             _pool ??= new PrefabPool<Bullet>(_bulletPrefab, transform);
         }
 
-        private void Update()
+      private void Update()
         {
-            if (_hitHandler == null) return;
+            // 1. Проверяем, не отвалился ли хендлер (очень частая причина)
+            if (_hitHandler == null) 
+            {
+                Debug.LogWarning($"[{name}] Не стреляет: _hitHandler == null");
+                return;
+            }
 
             _timer += Time.deltaTime;
-            if (_timer < _config.Interval) return;
+
+            // 2. Смотрим, какие значения получаются в формуле
+            float multiplier = Mathf.Max(_upgrades.FireRateMultiplier, 0.01f);
+            float actualDelay = Mathf.Max(_config.Interval - multiplier, 0.01f);
+
+            if (_timer < actualDelay) 
+            {
+                return;
+            }
 
             _timer = 0f;
             Fire();
+
+            
         }
 
         private void Fire()

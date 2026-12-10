@@ -1,11 +1,8 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- Эта обертка будет двигаться за врагом -->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/prefabs/UI/style.uss?fileID=7433441132597879392&amp;guid=5ec4a6d4efd80594f99bd0e0bfc0d769&amp;type=3#style"/>
     <ui:VisualElement name="HealthBarWrapper" style="position: absolute;">
-        
-        <!-- Твой контейнер с фоном и полоской -->
         <ui:VisualElement name="HealthBarContainer" class="health-container">
-            <ui:VisualElement name="line-fill" class="line-fill" />
+            <ui:VisualElement name="line-fill" class="line-fill"/>
         </ui:VisualElement>
-        
     </ui:VisualElement>
 </ui:UXML>

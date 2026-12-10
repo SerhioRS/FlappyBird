@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/prefabs/UI/Shop/ShopStyles.uss?fileID=7433441132597879392&amp;guid=8ef39e516b92e7e4db767b1f652dfede&amp;type=3#ShopStyles"/>
+    <ui:VisualElement name="root" class="root-container">
+        <ui:VisualElement name="money-panel" class="money-panel">
+            <ui:VisualElement class="coin-icon"/>
+            <ui:Label text="0" name="money-label" class="money-label"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="shop-panel" class="shop-panel" style="display: none;">
+            <ui:Label text="МАГАЗИН БАФОВ" class="shop-title"/>
+            <ui:ScrollView class="shop-scroll">
+                <ui:VisualElement name="shop-items-container" class="shop-items-container"/>
+            </ui:ScrollView>
+            <ui:Button text="ЗАКРЫТЬ" name="close-button" class="close-button"/>
+        </ui:VisualElement>
+        <ui:Button text="МАГАЗИН (B)" name="open-shop-button" class="open-shop-button"/>
+    </ui:VisualElement>
+</ui:UXML>

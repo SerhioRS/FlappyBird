@@ -3,6 +3,7 @@ using Game.Core.Combat;
 using Game.Core.Events;
 using Game.Core.Motion;
 using Game.Events;
+using Game.Upgrades;
 using Game.Weapons;
 using UnityEngine;
 
@@ -38,7 +39,7 @@ namespace Game.Units
         /// <summary>
         /// Внедрение зависимостей от сервиса, который владеет юнитом.
         /// </summary>
-        public void Compose(IEventBus events, IMovementSpeedProvider speedProvider, IWeaponHitHandler weaponHitHandler)
+        public void Compose(IEventBus events, IMovementSpeedProvider speedProvider, IWeaponHitHandler weaponHitHandler, PlayerUpgrades upgrades)
         {
             Unsubscribe();
 
@@ -49,7 +50,11 @@ namespace Game.Units
             _health.Died += OnDied;
             _health.ResetTo(_config.HitPoints);
 
-            _weapon?.Compose(weaponHitHandler);
+            _weapon?.Compose(weaponHitHandler, upgrades);
+
+            _events.Publish(new UnitSpawnedEvent(this));
+
+            _events.Publish(new UnitHealthChangedEvent(this, _health.Current, _health.Max));
         }
 
         public void MoveTo(Vector3 position) => transform.position = position;
@@ -72,7 +77,7 @@ namespace Game.Units
 
         private void OnHealthChanged(Health health)
         {
-            // Точка расширения под визуальную реакцию на урон.
+            _events.Publish(new UnitHealthChangedEvent(this, health.Current, health.Max));
         }
 
         private void OnDied(Health health) => _events?.Publish(new UnitDiedEvent(this));

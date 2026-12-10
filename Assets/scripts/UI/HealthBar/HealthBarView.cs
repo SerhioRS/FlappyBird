@@ -1,3 +1,4 @@
+using System;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using UnityEngine;
@@ -27,33 +28,61 @@ namespace Game.UI.HealthBar
         private VisualElement _container;
         private VisualElement _fill;
 
+        private bool _isDamaged;
+
+        [SerializeField, Min(0f)] private float _hideAfterSeconds = 3f;  
+        private float _hideAt = float.MaxValue;
+
         /// <summary>
         /// Привязывает полоску к здоровью и к трансформу его владельца.
         /// </summary>
         public void Attach(Transform target, Health health, ICameraProvider cameras)
         {
+            if(_health != null) _health.Changed -= OnHealthChanged;
+
             _health = health;
             _cameras = cameras;
             _target = target;
 
+            if(_health != null)
+            {
+                _health.Changed += OnHealthChanged;
+            }
+
             CacheElements();
             Refresh(health);
         }
+
+        private void OnHealthChanged(Health health) => Refresh(health);
 
         public void Refresh(Health health)
         {
             if (health == null) return;
 
             SetPercent(health.Normalized);
+
+            if (health.Normalized < 1f)
+            {
+                _isDamaged = true;
+                _hideAt = Time.time + _hideAfterSeconds;
+            }
+            else
+            {
+                _isDamaged = false;
+            }
         }
 
         public void Detach()
         {
+            if (_health != null)
+                _health.Changed -= OnHealthChanged;
+
             _health = null;
             _target = null;
             _cameras = null;
             _container = null;
             _fill = null;
+            _isDamaged = false;
         }
 
         private void SetPercent(float normalized)
@@ -76,6 +105,7 @@ namespace Game.UI.HealthBar
             if (_container == null) _container = root;
 
             _container.style.position = Position.Absolute;
+             _container.style.display = DisplayStyle.None;
         }
 
         private void LateUpdate()
@@ -83,17 +113,29 @@ namespace Game.UI.HealthBar
             Camera camera = _cameras?.Camera;
             if (_target == null || _container == null || _container.panel == null || camera == null) return;
 
+             if (!_isDamaged || Time.time > _hideAt)
+            {
+                SetVisible(false);
+                return;
+            }
+
             Vector3 worldPosition = _target.position + _worldOffset;
             Vector3 screenPosition = camera.WorldToScreenPoint(worldPosition);
 
             if (screenPosition.z <= 0f)
             {
-                _container.style.display = DisplayStyle.None;
+                SetVisible(false);
                 return;
             }
 
-            _container.style.display = DisplayStyle.Flex;
+            SetVisible(true);
             Reposition(camera, worldPosition, screenPosition);
+        }
+
+        private void SetVisible(bool visible)
+        {
+            if (_container == null) return;
+            _container.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void Reposition(Camera camera, Vector3 worldPosition, Vector3 screenPosition)
