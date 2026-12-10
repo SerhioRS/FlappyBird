@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Game.Core.Events;
 using Game.Economy;
 using Game.Events;
+using UnityEngine;
 
 namespace Game.Shop
 {
@@ -20,16 +21,35 @@ namespace Game.Shop
         }
 
         public void Register(ShopItem item) => _items.Add(item);
+
+        public ShopItem GetItem(int id)
+        {
+            for (int i = 0; i < _items.Count; i++)
+            {
+                if (_items[i].Id == id) return _items[i];
+            }
+            return null;
+        }
         
         public bool TryBue(int itemId)
-        {
-            ShopItem item = _items.Find(i => i.Id == itemId);
-            if(item == null) return false;
-            if(!_wallet.TrySpend(item.Price)) return false;
+       {
+            ShopItem item = GetItem(itemId);
+            if (item == null) return false;
+
+            // Проверяем, можно ли вообще применить (например, не забит ли лимит юнитов)
+            if (!item.Effect.CanApply()) 
+            {
+                Debug.Log("Лимит достигнут или эффект невозможен!");
+                return false; 
+            }
+
+            // Только теперь списываем деньги
+            if (!_wallet.TrySpend(item.CurrentPrice)) return false;
 
             item.Effect.Apply();
+            item.IncreasePrice();
             _events.Publish(new ShopItemPurchasedEvent(itemId));
-            return false;
+            return true;
         }
     }
 }

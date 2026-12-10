@@ -12,5 +12,7 @@ namespace Game.Upgrades
         }
 
         public void Apply() => _upgrades.AddDamage(_amount);
+
+        public bool CanApply() => true;
     }
 }

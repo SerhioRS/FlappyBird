@@ -8,6 +8,7 @@ using Game.World;
 using System.Collections.Generic;
 using System;
 using UnityEngine;
+using Game.Configs;
 
 namespace Game.Enemies
 {
@@ -19,8 +20,10 @@ namespace Game.Enemies
     public sealed class EnemyService : MonoBehaviour
     {
         [SerializeField] private Enemy _enemyPrefab;
-        [SerializeField, Min(0.1f)] private float _interval = 2f;
+        [SerializeField, Min(0.1f)] private float _interval = 0.6f;
         [SerializeField, Min(0f)] private float _randomOffsetZ = 4f;
+        [SerializeField] DiffficultyConfig _diffConf;
+        private int _currentEnemyLevel;
 
         private readonly List<EnemyChaseBehaviour> _behaviours = new();
 
@@ -49,6 +52,8 @@ namespace Game.Enemies
             _pool = new PrefabPool<Enemy>(_enemyPrefab, null, onRelease: OnEnemyReleased);
 
             _events.Subscribe<EnemyDiedEvent>(OnEnemyDied);
+            _events.Subscribe<LevelUpEvent>(OnLevelUp);
+
             _loop.FixedUpdated += OnFixedTick;
             _loop.Updated += OnTick;
         }
@@ -56,6 +61,11 @@ namespace Game.Enemies
         public void StartSpawning() => _spawning = true;
 
         public void StopSpawning() => _spawning = false;
+
+        private void OnLevelUp(LevelUpEvent e)
+        {
+            _currentEnemyLevel =  Mathf.Max(1, e.NewLevel + UnityEngine.Random.Range(0, 4));
+        }
 
         private void OnTick(float deltaTime)
         {
@@ -85,7 +95,14 @@ namespace Game.Enemies
 
             Enemy enemy = _pool.Get();
             enemy.MoveTo(position);
-            enemy.Compose(_events, _cameras, _index.Units);
+
+            float hpMult = _diffConf != null ? _diffConf.GetHealthMultiplier(_currentEnemyLevel) : 1f;
+            float dmgMult = _diffConf != null ? _diffConf.GetDamageMultiplier(_currentEnemyLevel) : 1f;
+            float spdMult = _diffConf != null ? _diffConf.GetSpeedMultiplier(_currentEnemyLevel) : 1f;
+
+            float rewardMult = _diffConf != null ? _diffConf.GetRewardMultiplier(_currentEnemyLevel) : 1f;
+
+            enemy.Compose(_events, _cameras, _index.Units, hpMult, dmgMult, spdMult, rewardMult);
             enemy.AttachHealthBar(_healthBars);
 
             _index.Enemies.Add(enemy);
@@ -123,6 +140,7 @@ namespace Game.Enemies
         public void Dispose()
         {
             _events?.Unsubscribe<EnemyDiedEvent>(OnEnemyDied);
+             _events?.Unsubscribe<LevelUpEvent>(OnLevelUp);
 
             if (_loop != null)
             {

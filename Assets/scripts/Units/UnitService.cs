@@ -72,6 +72,17 @@ namespace Game.Units
             _pool = new PrefabPool<Unit>(_unitPrefab, parent);
 
             _events.Subscribe<UnitDiedEvent>(OnUnitDied);
+            _events.Subscribe<LevelUpEvent>(OnLevelUp);
+        }
+
+        private void OnLevelUp(LevelUpEvent e)
+        {
+            _upgrades.ApplyLevel(e.NewLevel);
+            
+            for (int i = 0; i < _units.Count; i++)
+            {
+                _units[i].UpdateStats(_upgrades);
+            }
         }
 
         public Unit Spawn(Vector3 origin)
@@ -134,6 +145,7 @@ namespace Game.Units
         public void Dispose()
         {
             _events?.Unsubscribe<UnitDiedEvent>(OnUnitDied);
+            _events?.Unsubscribe<LevelUpEvent>(OnLevelUp);
 
             foreach (var bar in _healthBars.Values)
                 if (bar != null) Destroy(bar.gameObject);

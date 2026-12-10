@@ -49,6 +49,7 @@ namespace Game.Units
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
+             float maxHp = _config.HitPoints * upgrades.HealthMultiplier;
             _health.ResetTo(_config.HitPoints);
 
             _weapon?.Compose(weaponHitHandler, upgrades);
@@ -56,6 +57,15 @@ namespace Game.Units
             _events.Publish(new UnitSpawnedEvent(this));
 
             _events.Publish(new UnitHealthChangedEvent(this, _health.Current, _health.Max));
+        }
+
+        public void UpdateStats(PlayerUpgrades upgrades)
+        {
+            if (!IsAlive) return;
+            
+            float newMaxHp = _config.HitPoints * upgrades.HealthMultiplier;
+            _health.SetMax(newMaxHp);
+        
         }
 
         private void OnDamaged(Health health, float amount)

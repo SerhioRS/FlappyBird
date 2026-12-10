@@ -5,6 +5,9 @@ using Game.Events;
 using Game.Shop;
 using UnityEngine;
 using UnityEngine.UIElements;
+using System.Linq;
+using Game.Upgrades;
+using Game.Units;
 
 namespace Game.UI.ShopUIController
 {
@@ -23,12 +26,21 @@ namespace Game.UI.ShopUIController
 
         private readonly Dictionary<int, Button> _buyButtons = new();
 
+        private readonly Dictionary<int, Label> _priceLabels = new();
+        private PlayerUpgrades _upgrades;
+        private UnitService _unitService;
+        private Label _statDamage;
+        private Label _statFireRate;
+        private Label _statUnits;
+
         // Метод Compose для вашего GameBootstrap
-        public void Compose(IEventBus events, ShopService shop, Wallet wallet)
+        public void Compose(IEventBus events, ShopService shop, Wallet wallet, PlayerUpgrades upgrades, UnitService unitService)
         {
             _events = events;
             _shop = shop;
             _wallet = wallet;
+            _upgrades = upgrades;
+            _unitService = unitService;
 
             var root = GetComponent<UIDocument>().rootVisualElement;
 
@@ -44,8 +56,13 @@ namespace Game.UI.ShopUIController
             _openBtn.clicked += () => _shopPanel.style.display = DisplayStyle.Flex;
             _closeBtn.clicked += () => _shopPanel.style.display = DisplayStyle.None;
 
+            _statDamage = root.Q<Label>("stat-damage");
+            _statFireRate = root.Q<Label>("stat-firerate");
+            _statUnits = root.Q<Label>("stat-units");
+
             // Заполняем магазин
             BuildShopItems();
+            UpdateStatsDisplay();
 
             // Подписки на события
             _events.Subscribe<MoneyChangedEvent>(OnMoneyChanged);
@@ -66,14 +83,48 @@ namespace Game.UI.ShopUIController
 
         private void OnItemPurchased(ShopItemPurchasedEvent e)
         {
-            // Можно добавить визуальный эффект (вспышку) для купленного товара
-            Debug.Log($"UI: Куплен предмет {e.ItemId}");
+            ShopItem item = _shop.GetItem(e.ItemId);
+            if (item == null) return;
+
+            // Обновляем текст цены
+            if (_priceLabels.TryGetValue(e.ItemId, out Label priceLabel))
+            {
+                priceLabel.text = $"Цена: {item.CurrentPrice}";
+            }
+
+            // Обновляем доступность всех кнопок (так как цена выросла, денег может уже не хватать)
+            UpdateStatsDisplay();
+            UpdateButtonsState();
+        }
+
+          private void UpdateStatsDisplay()
+        {
+            if (_statDamage != null && _upgrades != null)
+            {
+                // Считаем в процентах (отнимаем базовую 1.0)
+                float dmgPercent = (_upgrades.DamageMultiplier - 1f) * 100f;
+                _statDamage.text = $"Урон: +{Mathf.RoundToInt(dmgPercent)}%";
+            }
+
+            if (_statFireRate != null && _upgrades != null)
+            {
+                float fireRatePercent = (_upgrades.FireRateMultiplier - 1f) * 100f;
+                _statFireRate.text = $"Скорострельность: +{Mathf.RoundToInt(fireRatePercent)}%";
+            }
+
+            if (_statUnits != null && _unitService != null)
+            {
+                _statUnits.text = $"Юниты: {_unitService.Count} / {_unitService.Max}";
+            }
         }
 
         private void BuildShopItems()
         {
             _itemsContainer.Clear();
             _buyButtons.Clear();
+            _priceLabels.Clear();
+
+            
 
             foreach (var item in _shop.Items)
             {
@@ -92,10 +143,10 @@ namespace Game.UI.ShopUIController
                 card.Add(desc);
 
                 // 4. Цена
-                var price = new Label($"Цена: {item.Price}");
+                var price = new Label($"Цена: {item.CurrentPrice}");
                 price.AddToClassList("item-price");
                 card.Add(price);
-
+                _priceLabels[item.Id] = price;
                 // 5. Кнопка покупки
                 var buyBtn = new Button(() => _shop.TryBue(item.Id)) { text = "КУПИТЬ" };
                 buyBtn.AddToClassList("buy-button");
@@ -115,10 +166,11 @@ namespace Game.UI.ShopUIController
         {
             foreach (var item in _shop.Items)
             {
-                if (_buyButtons.TryGetValue(item.Id, out var btn))
+               if (_buyButtons.TryGetValue(item.Id, out var btn))
                 {
-                    // Если денег не хватает, кнопка становится серой и неактивной
-                    btn.SetEnabled(_wallet.Money >= item.Price);
+                    // Кнопка активна, если хватает денег И можно применить эффект
+                    bool canBuy = _wallet.Money >= item.CurrentPrice && item.Effect.CanApply();
+                    btn.SetEnabled(canBuy);
                 }
             }
         }

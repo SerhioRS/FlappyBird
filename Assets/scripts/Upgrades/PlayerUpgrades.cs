@@ -2,10 +2,25 @@ namespace Game.Upgrades
 {
     public sealed class PlayerUpgrades
     {
-        public float DamageMultiplier {get; private set;} = 0.001f;
-        public float FireRateMultiplier {get; private set;} = 0.001f;
+        private float _shopDamageBonus = 0;
+        private float _shopFireRateBonus = 0;
 
-        public void AddDamage(float amount) => DamageMultiplier += amount;
-        public void AddFireRate(float amount) => FireRateMultiplier += amount;
+        private float _levelDamageBonus = 0f;
+         private float _levelFireRateBonus = 0.004f;
+        private float _levelHealthBonus = 0f;
+
+        public float DamageMultiplier => 1f + _shopDamageBonus + _levelDamageBonus;
+        public float FireRateMultiplier => 0.001f + _shopFireRateBonus + _levelFireRateBonus;
+        public float HealthMultiplier => 1f + _levelHealthBonus;
+
+        public void AddDamage(float amount) => _shopDamageBonus += amount;
+        public void AddFireRate(float amount) => _shopFireRateBonus += amount;
+
+         public void ApplyLevel(int level)
+        {
+            _levelDamageBonus = (level - 1) * 0.10f;
+            _levelHealthBonus = (level - 1) * 0.15f;
+            _levelFireRateBonus = (level - 1) * 0.002f;
+        }
     }
 }

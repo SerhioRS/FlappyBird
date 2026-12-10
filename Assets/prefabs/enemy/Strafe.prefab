@@ -1359,6 +1359,7 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: a9e9c51d173573249989bab83827cea7, type: 2}
   _body: {fileID: 8033444576030875637}
   _healthBarPrefab: {fileID: 3810819985101240109, guid: 9e9deab2c63898d46ae3515acd7d9c81, type: 3}
+  _animator: {fileID: 3073228570780411496}
 --- !u!1 &8778635837214251455
 GameObject:
   m_ObjectHideFlags: 0

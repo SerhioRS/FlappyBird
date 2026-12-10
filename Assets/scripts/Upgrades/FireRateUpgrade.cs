@@ -13,5 +13,7 @@ namespace Game.Upgrades
         }
 
         public void Apply() => _upgrades.AddFireRate(_amount);
+
+        public bool CanApply() => true;
     }
 }

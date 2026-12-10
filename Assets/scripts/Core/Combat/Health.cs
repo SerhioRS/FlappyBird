@@ -56,6 +56,21 @@ namespace Game.Core.Combat
             if (!IsAlive) Died?.Invoke(this);
         }
 
+        public void SetMax(float newMax)
+        {
+            if (!_initialized) return;
+            
+            float diff = newMax - _max;
+            _max = newMax > MinMaxValue ? newMax : MinMaxValue;
+            
+            if (diff > 0f)
+            {
+                _current += diff;
+            }
+            
+            Changed?.Invoke(this);
+        }
+
         public void Heal(float amount)
         {
             if (!_initialized || amount <= 0f || !IsAlive) return;

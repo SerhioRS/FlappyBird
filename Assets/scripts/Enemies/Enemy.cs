@@ -21,6 +21,8 @@ namespace Game.Enemies
         [SerializeField] private Rigidbody _body;
         [SerializeField] private GameObject _healthBarPrefab;
 
+        [SerializeField] private Animator _animator;
+
         private readonly Health _health = new();
 
         private Facing _facing;
@@ -35,9 +37,14 @@ namespace Game.Enemies
         public EnemyConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
 
+        private float _damageMultiplier = 1f;
+        private float _speedMultiplier = 1f;
+
+        private float _rewardMultiplier = 1f;
+
         private void Awake() => _facing = new Facing(transform);
 
-        public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units)
+        public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units, float hpMult, float dmgMult, float spdMult, float rewardMult)
         {
             Unsubscribe();
 
@@ -45,10 +52,20 @@ namespace Game.Enemies
             _cameras = cameras;
             _units = units;
 
+            _damageMultiplier = dmgMult;
+            _speedMultiplier = spdMult;
+            _rewardMultiplier = rewardMult; 
+
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
-            _health.ResetTo(_config.HitPoints);
+
+            _health.ResetTo(_config.HitPoints * hpMult);
+
+             if (_animator != null)
+            {
+                _animator.speed = _speedMultiplier;
+            }
         }
 
         public void MoveTo(Vector3 position) => transform.position = position;
@@ -57,7 +74,7 @@ namespace Game.Enemies
 
         public void ResetFacing() => _facing.SetYaw(90f);
 
-        public void SetVelocity(Vector3 velocity) => _body.linearVelocity = velocity;
+        public void SetVelocity(Vector3 velocity) => _body.linearVelocity = velocity * _speedMultiplier;
 
         /// <summary>
         /// Создаёт полоску здоровья через сервис UI — сам враг не ищет компоненты.
@@ -83,12 +100,20 @@ namespace Game.Enemies
             if (_units == null) return;
             if (!_units.TryGetOwner(other.gameObject, out Unit unit)) return;
 
-            unit.TakeDamage(_config.ContactDamage);
+            float actualDamage = _config.ContactDamage * _damageMultiplier;
+            unit.TakeDamage(actualDamage);
         }
 
         private void OnHealthChanged(Health health) => _healthBar?.Refresh(health);
 
-        private void OnDied(Health health) => _events?.Publish(new EnemyDiedEvent(this, 20, 20));
+        private void OnDied(Health health) {
+            int baseMoney = 20;
+            float baseExp = 60; 
+
+            int finalMoney = Mathf.RoundToInt(baseMoney * _rewardMultiplier);
+            float finalExp = Mathf.RoundToInt(baseExp * _rewardMultiplier);
+            _events?.Publish(new EnemyDiedEvent(this, finalMoney, finalExp)); 
+        }
 
         private void OnDisable()
         {

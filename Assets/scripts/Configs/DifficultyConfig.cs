@@ -7,22 +7,29 @@ namespace Game.Configs
     {
         [Header("Scaling per level (0.1 = +10%)")]
         [Tooltip("Процент роста урона врагов за lvl")]
-        public float DamageIncrementPerLevel = 0.2f;
+        public float DamageIncrementPerLevel = 0.10f;
 
         [Tooltip("Насколько процентов растет скорость врагов за lvl")]
-        public float SpeedIncrementPerLevel = 0.1f;
+        public float SpeedIncrementPerLevel = 0.05f;
         
         [Tooltip("Насколько быстрее спавнятся враги (уменьшение интервала)")]
         public float SpawnRateIncrementPerLevel = 0.1f;
 
-        [Tooltip("Exp per new lvl")]
-        public float ExpIncrementPerNewLvl = 2f;
+        [Tooltip("Насколько растет хп врага")]
+        public float HealthIncreasePerLevel  = 0.05f;
+
+        [Tooltip("Прирост награды (деньги и опыт) за каждый уровень")]
+         public float RewardIncreasePerLevel = 0.20f;
 
         public float GetDamageMultiplier(int level) => 1f + (level - 1) * DamageIncrementPerLevel;
         
         public float GetSpeedMultiplier(int level) => 1f + (level - 1) * SpeedIncrementPerLevel;
 
         public float GetSpawnIntervalMultiplier(int level) => 1f / (1f + (level - 1) * SpawnRateIncrementPerLevel);
-        public float GetExpPerNewLvlMultiplier(int level) => 1f + (level - 1) * ExpIncrementPerNewLvl;
+
+        public float GetHealthMultiplier(int level) => 1f + (level - 1) * HealthIncreasePerLevel;
+
+         public float GetRewardMultiplier(int level) => 1f + (level - 1) * RewardIncreasePerLevel;
+
     }
 }

@@ -14,6 +14,8 @@ namespace Game.Upgrades
             _spawnpoint = spawnPoint;
         }
 
+        public bool CanApply() => _units.HasFreeSlot;
+
         public void Apply() => _units.Spawn(_spawnpoint.position);
     }
 }

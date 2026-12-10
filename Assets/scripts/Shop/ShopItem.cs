@@ -1,4 +1,5 @@
 using Game.Upgrades;
+using UnityEngine;
 
 namespace Game.Shop
 {
@@ -6,15 +7,24 @@ namespace Game.Shop
     {
         public int Id {get;}
         public string DisplayName {get;}
-        public int Price {get;}
+        public int BasePrice {get;}
+        public float PriceMultiplier { get; }
+        public int CurrentPrice { get; private set; }
         public IUpgrageEffect Effect {get;}
 
-        public ShopItem(int id, string displayName, int price, IUpgrageEffect effect)
+        public ShopItem(int id, string displayName, int basePrice, int startPrice, IUpgrageEffect effect,  float priceMultiplier = 1.5f)
         {
             Id = id;
             DisplayName = displayName;
-            Price = price;
+            BasePrice = basePrice;
+            CurrentPrice = startPrice;
+            PriceMultiplier = priceMultiplier;
             Effect = effect;
+        }
+
+        public void IncreasePrice()
+        {
+            CurrentPrice = Mathf.RoundToInt(CurrentPrice * PriceMultiplier);
         }
     }
 }

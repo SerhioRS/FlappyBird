@@ -104,11 +104,11 @@ namespace Game.Bootstrap
             _shopService = new ShopService(_wallet, _events);
             _rewardService = new MoneyRewardService(_events, _wallet);
 
-            _shopService.Register(new ShopItem(1, "Солдат", 100, new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
-            _shopService.Register(new ShopItem(2, "Урон +10%", 50, new DamageUpgrade(_upgrades, 0.1f)));
-            _shopService.Register(new ShopItem(3, "Скорострельность +15%", 75, new FirerateUpgrade(_upgrades, 0.15f)));
+            _shopService.Register(new ShopItem(1, "Солдат", 100, 80,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
+            _shopService.Register(new ShopItem(2, "Урон +10%", 60, 50,  new DamageUpgrade(_upgrades, 0.1f)));
+            _shopService.Register(new ShopItem(3, "Скорострельность +15%", 180, 190, new FirerateUpgrade(_upgrades, 0.15f)));
 
-            _shopUI.Compose(_events, _shopService, _wallet);
+            _shopUI.Compose(_events, _shopService, _wallet, _upgrades, _unitService);
         }
 
         private void ComposePlayer() => _player.Compose(new KeyboardPlayerInput(), _gameLoop);
