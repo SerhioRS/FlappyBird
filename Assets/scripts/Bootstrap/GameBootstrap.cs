@@ -3,6 +3,7 @@ using Game.Buffs;
 using Game.Core.Entities;
 using Game.Core.Events;
 using Game.Core.Loop;
+using Game.Core.Pooling;
 using Game.Enemies;
 using Game.Player;
 using Game.UI.HealthBar;
@@ -29,14 +30,18 @@ namespace Game.Bootstrap
         [SerializeField] private BuffService _buffService;
         [SerializeField] private UnitTargetingService _unitTargeting;
 
-        [Header("Опционально")]
+        [Header("Кровь")]
         [SerializeField] private BloodDecalSpawner _bloodDecalSpawner;
+        [SerializeField] private BloodDecal _bloodDecalPrefab;
+        
+
 
         private EntityIndex _entities;
         private IEventBus _events;
         private ICameraProvider _cameras;
+        private PrefabPool<BloodDecal> _decalPool;
 
-        private void Start()
+        private void Awake()
         {
             _entities = new EntityIndex();
             _events = new EventBus();
@@ -54,7 +59,7 @@ namespace Game.Bootstrap
 
         private void ComposeUnits()
         {
-            var hitHandler = new UnitWeaponHitHandler(_entities);
+            var hitHandler = new UnitWeaponHitHandler(_entities, _events);
 
             _unitService.Compose(_events, _entities.Units, _player.Movement, hitHandler);
             _unitService.Spawn(_player.transform.position);
@@ -76,7 +81,28 @@ namespace Game.Bootstrap
                 new SpawnUnitsEffect(_unitService),
                 new RemoveUnitsEffect(_unitService));
 
-        private void ComposeBlood() => _bloodDecalSpawner?.Compose(_entities);
+       private void ComposeBlood()
+    {
+        if (_bloodDecalSpawner == null)
+        {
+            Debug.LogError("В GameBootstrap не назначен _bloodDecalSpawner!");
+            return;
+        }
+
+        if (_bloodDecalPrefab == null)
+        {
+            Debug.LogError("В GameBootstrap не назначен _bloodDecalPrefab!");
+            return;
+        }
+
+        _decalPool = new PrefabPool<BloodDecal>(
+            _bloodDecalPrefab,
+            onRelease: d => d.transform.localScale = Vector3.one);
+
+        _bloodDecalSpawner.Compose(_entities, _decalPool, _events);
+        
+        Debug.Log("Спавнер крови успешно инициализирован!"); // Проверка
+    }
 
         private void OnDestroy()
         {
@@ -85,6 +111,8 @@ namespace Game.Bootstrap
             _buffService?.Dispose();
             _player?.Dispose();
             _entities?.Clear();
+
+             _decalPool = null;
         }
     }
 }

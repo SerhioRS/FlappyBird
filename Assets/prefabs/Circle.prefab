@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4033271922681963230}
   - component: {fileID: 6025893959024352921}
+  - component: {fileID: -7511074240784696052}
   m_Layer: 1
   m_Name: Circle
   m_TagString: Untagged
@@ -91,3 +92,15 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &-7511074240784696052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2524064974825753005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f03038aa10101d5429c5debf53d299b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Blood.BloodDecal

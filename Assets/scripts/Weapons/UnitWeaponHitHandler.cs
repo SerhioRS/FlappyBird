@@ -1,6 +1,8 @@
 using Game.Buffs;
 using Game.Core.Entities;
+using Game.Core.Events;
 using Game.Enemies;
+using Game.Events;
 using Game.Units;
 using Game.World;
 using UnityEngine;
@@ -20,11 +22,14 @@ namespace Game.Weapons
         private readonly EntityRegistry<Enemy> _enemies;
         private readonly EntityRegistry<BuffPickup> _buffs;
 
-        public UnitWeaponHitHandler(EntityIndex index)
+        private readonly IEventBus _events;
+
+        public UnitWeaponHitHandler(EntityIndex index, IEventBus events)
         {
             _ownUnits = index.Units;
             _enemies = index.Enemies;
             _buffs = index.Buffs;
+            _events = events;
         }
 
         public bool TryConsume(Bullet bullet, Collider other, out Vector3 point, out Vector3 normal)
@@ -46,6 +51,8 @@ namespace Game.Weapons
 
             // Урон получает только враг.
             if (!_enemies.TryGetOwner(other.gameObject, out Enemy enemy) || !enemy.IsAlive) return false;
+
+            _events.Publish(new EntityHitEvent(point, normal));
 
             ResolveImpact(bullet, out point, out normal);
             enemy.Health.TakeDamage(bullet.Damage);

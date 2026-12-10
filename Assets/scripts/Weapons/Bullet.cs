@@ -13,8 +13,6 @@ namespace Game.Weapons
     public sealed class Bullet : MonoBehaviour
     {
         [SerializeField] private Rigidbody _body;
-        [SerializeField] private GameObject _bloodBurstPrefab;
-        [SerializeField, Min(0f)] private float _bloodLifeTime = 2f;
 
         private float _damage;
         private float _lifetime;
@@ -63,16 +61,7 @@ namespace Game.Weapons
             if (!_active || _hitHandler == null) return;
             if (!_hitHandler.TryConsume(this, other, out Vector3 point, out Vector3 normal)) return;
 
-            SpawnBlood(point, normal);
             Return();
-        }
-
-        private void SpawnBlood(Vector3 point, Vector3 normal)
-        {
-            if (_bloodBurstPrefab == null) return;
-
-            GameObject blood = Instantiate(_bloodBurstPrefab, point, Quaternion.LookRotation(normal));
-            Destroy(blood, _bloodLifeTime);
         }
     }
 }
