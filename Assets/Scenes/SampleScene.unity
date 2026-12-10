@@ -759,7 +759,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c23387fe056342b47853cd8d2df94419, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Spawner
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Enemies.EnemyService
   _enemyPrefab: {fileID: 7143590390996176671, guid: f70369197d13e9b499da8284938a7088, type: 3}
   _interval: 2
   _randomOffsetZ: 4
@@ -1012,6 +1012,8 @@ GameObject:
   m_Component:
   - component: {fileID: 993014848}
   - component: {fileID: 993014847}
+  - component: {fileID: 993014849}
+  - component: {fileID: 993014850}
   m_Layer: 0
   m_Name: GameDi
   m_TagString: Untagged
@@ -1031,10 +1033,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b38f46277efb4b43a6012fb8a6b3673, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.GameBootstrap
+  _gameLoop: {fileID: 993014849}
   _player: {fileID: 1574288333}
   _unitService: {fileID: 135337224}
-  _enemySpawner: {fileID: 656209314}
-  _buffSpawner: {fileID: 1817759632}
+  _enemyService: {fileID: 656209314}
+  _buffService: {fileID: 1817759632}
+  _unitTargeting: {fileID: 993014850}
+  _bloodDecalSpawner: {fileID: 0}
+--- !u!114 &993014850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 993014846}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d06592aa89f4820a12d2e94d7de84ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Units.UnitTargetingService
+--- !u!114 &993014849
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 993014846}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 090d514d727f4333b88a8bd848bf60df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Core.Loop.GameLoop
 --- !u!4 &993014848
 Transform:
   m_ObjectHideFlags: 0
@@ -1514,7 +1543,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1574288332}
   - component: {fileID: 1574288331}
-  - component: {fileID: 1574288334}
   - component: {fileID: 1574288333}
   m_Layer: 0
   m_Name: player
@@ -1578,21 +1606,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 816a05b6847ca474e848173b31191723, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Player
-  _rb: {fileID: 1574288331}
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Player.Player
+  _body: {fileID: 1574288331}
   _config: {fileID: 11400000, guid: 0a85eef82a8683b41a224ac2035190db, type: 2}
---- !u!114 &1574288334
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1574288330}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc84addc04361584bafc1f2a8ec12507, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Controller
 --- !u!1001 &1661589296
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1810,7 +1826,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5bafb6e49bd47dc4e9a3b9e3d24e58a3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BuffSpawner
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Buffs.BuffService
   _buffPrefab: {fileID: 4585015991250916789, guid: fe5c564ad4c328242be6e38b94175a2a, type: 3}
   _intervalMin: 1
   _intervalMax: 10

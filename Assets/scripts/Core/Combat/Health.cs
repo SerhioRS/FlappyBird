@@ -1,0 +1,56 @@
+using System;
+
+namespace Game.Core.Combat
+{
+    /// <summary>
+    /// Здоровье сущности. Чистая логика без Unity-жизненного цикла:
+    /// хранит текущее/максимальное значение и сообщает об изменениях и смерти.
+    /// Не знает ни о пулах, ни о UI, ни о конфигах.
+    /// </summary>
+    public sealed class Health : IDamageable
+    {
+        private const float MinMaxValue = 0.0001f;
+
+        private float _max;
+        private float _current;
+        private bool _initialized;
+
+        public event Action<Health> Changed;
+        public event Action<Health> Died;
+
+        public float Max => _max;
+        public float Current => _current;
+        public bool IsAlive => _initialized && _current > 0f;
+
+        public float Normalized => _initialized && _max > 0f ? _current / _max : 0f;
+
+        /// <summary>
+        /// Задаёт максимум и восстанавливает здоровье (вызывается при выдаче из пула).
+        /// </summary>
+        public void ResetTo(float max)
+        {
+            _max = max > MinMaxValue ? max : MinMaxValue;
+            _current = _max;
+            _initialized = true;
+            Changed?.Invoke(this);
+        }
+
+        public void TakeDamage(float amount)
+        {
+            if (!_initialized || amount <= 0f || !IsAlive) return;
+
+            _current = _current - amount > 0f ? _current - amount : 0f;
+            Changed?.Invoke(this);
+
+            if (!IsAlive) Died?.Invoke(this);
+        }
+
+        public void Heal(float amount)
+        {
+            if (!_initialized || amount <= 0f || !IsAlive) return;
+
+            _current = _current + amount < _max ? _current + amount : _max;
+            Changed?.Invoke(this);
+        }
+    }
+}

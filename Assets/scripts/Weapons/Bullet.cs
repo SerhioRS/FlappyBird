@@ -1,80 +1,78 @@
 using System;
-using Game.Core;
-using Game.Units;
+using Game.Core.Combat;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace Game.Weapons
 {
+    /// <summary>
+    /// Снаряд. Единственная ответственность: лететь, попадать и сообщать о попадании.
+    /// Кому и сколько урона нанести — решает <see cref="IWeaponHitHandler"/>, а не снаряд.
+    /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     [RequireComponent(typeof(Collider))]
     public sealed class Bullet : MonoBehaviour
     {
+        [SerializeField] private Rigidbody _body;
+        [SerializeField] private GameObject _bloodBurstPrefab;
+        [SerializeField, Min(0f)] private float _bloodLifeTime = 2f;
+
         private float _damage;
         private float _lifetime;
         private float _timer;
         private bool _active;
         private Action<Bullet> _release;
+        private IWeaponHitHandler _hitHandler;
 
-        [SerializeField] private GameObject _bloodBurstPrefub;
+        public float Damage => _damage;
 
-        public void Init(float damage, float lifetime, Action<Bullet> release)
+        public void Launch(Vector3 position, Quaternion rotation, Vector3 direction, float force, float damage, float lifetime, Action<Bullet> release, IWeaponHitHandler hitHandler)
         {
+            transform.SetPositionAndRotation(position, rotation);
+
+            _body.linearVelocity = Vector3.zero;
+            _body.angularVelocity = Vector3.zero;
+            _body.AddForce(direction.normalized * force, ForceMode.Impulse);
+
             _damage = damage;
             _lifetime = lifetime;
+            _hitHandler = hitHandler;
             _release = release;
             _timer = 0f;
             _active = true;
         }
 
-        public void Launch(Vector3 direction, float force)
-        {
-            Rigidbody rb = GetComponent<Rigidbody>();
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-            rb.AddForce(direction.normalized * force, ForceMode.Impulse);
-        }
-
         public void Return()
         {
             if (!_active) return;
+
             _active = false;
+            _hitHandler = null;
             _release?.Invoke(this);
         }
 
         private void Update()
         {
             if (!_active) return;
+
             _timer += Time.deltaTime;
             if (_timer >= _lifetime) Return();
         }
 
         private void OnTriggerEnter(Collider other)
         {
-            if (!_active) return;
-            if (other.TryGetComponent<Unit>(out _)) return;
+            if (!_active || _hitHandler == null) return;
+            if (!_hitHandler.TryConsume(this, other, out Vector3 point, out Vector3 normal)) return;
 
-            if (other.TryGetComponent<IDamageable>(out var target))
-            {
-                if (_bloodBurstPrefub != null)
-                {
-                    Vector3 direction = transform.forward;
+            SpawnBlood(point, normal);
+            Return();
+        }
 
-                    if(Physics.Raycast(transform.position - direction, direction, out RaycastHit hit, 2f))
-                    {
-                        GameObject blood = Instantiate(_bloodBurstPrefub, hit.point, Quaternion.LookRotation(hit.normal)); 
-                        Destroy(blood, 2f);  
-                    }
-                    
-                }
-                else
-                {
-                     Instantiate(_bloodBurstPrefub, transform.position, Quaternion.identity);
-                }
+        private void SpawnBlood(Vector3 point, Vector3 normal)
+        {
+            if (_bloodBurstPrefab == null) return;
 
-                target.TakeDamage(_damage);
-                Return();
-            }
+            GameObject blood = Instantiate(_bloodBurstPrefab, point, Quaternion.LookRotation(normal));
+            Destroy(blood, _bloodLifeTime);
         }
     }
 }

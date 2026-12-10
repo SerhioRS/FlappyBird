@@ -1,27 +1,54 @@
-using UnityEngine;
 using Game.Configs;
+using Game.Core.Loop;
+using UnityEngine;
 
 namespace Game.Player
 {
+    /// <summary>
+    /// Точка сборки игрока: связывает ввод, движение и тик.
+    /// Логика движения живёт в <see cref="PlayerMovement"/> — компонент не растёт.
+    /// Все ссылки приходят из инспектора, поиска компонентов в рантайме нет.
+    /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class Player : MonoBehaviour
     {
-        [SerializeField] private Rigidbody _rb;
-        public Rigidbody Rb => _rb;
+        [SerializeField] private Rigidbody _body;
         [SerializeField] private PlayerConfig _config;
+
         private IPlayerInput _input;
+        private PlayerMovement _movement;
+        private IGameLoop _loop;
 
-        public void Init(IPlayerInput input) => _input = input;
+        public PlayerMovement Movement => _movement;
+        public Transform Body => transform;
 
-
-        private void FixedUpdate()
+        public void Compose(IPlayerInput input, IGameLoop loop)
         {
+            Dispose();
 
-            if (_input == null) return;
+            _input = input;
+            _loop = loop;
+            _movement = new PlayerMovement(_body, _config);
 
-            Vector3 velocity = _rb.linearVelocity;
-            velocity.z = _input.Horizontal * _config.MoveSpeed;
-            _rb.linearVelocity = velocity;
+            _loop.FixedUpdated += OnFixedTick;
         }
+
+        private void OnFixedTick(float _)
+        {
+            if (_input == null || _movement == null) return;
+
+            _movement.Apply(_input.Horizontal);
+        }
+
+        public void Dispose()
+        {
+            if (_loop != null) _loop.FixedUpdated -= OnFixedTick;
+
+            _loop = null;
+            _input = null;
+            _movement = null;
+        }
+
+        private void OnDestroy() => Dispose();
     }
 }

@@ -1,52 +1,70 @@
-using UnityEngine;
-using Game.Enemy;
+using Game.Core.Entities;
+using Game.Enemies;
 using Game.Units;
+using Game.World;
+using UnityEngine;
 
 namespace Game.Blood
 {
-    public sealed class BloodDecalSpawner : MonoBehaviour 
+    /// <summary>
+    /// Спавн декалей крови по событиям столкновения партиклов.
+    /// Кому принадлежит объект, определяется реестром — без GetComponent в рантайме.
+    /// </summary>
+    public sealed class BloodDecalSpawner : MonoBehaviour
     {
+        private const int MaxCollisionEvents = 16;
+        private const float UpNormalThreshold = 0.7f;
+        private const float SurfaceOffset = 0.01f;
+
         [SerializeField] private GameObject _bloodDecalPrefab;
         [SerializeField] private float _decalLifeTime = 10f;
-        
-        [Header("Random Size")]
-        [SerializeField] private float _minScale = 0.5f;
-        [SerializeField] private float _maxScale = 1.2f;
+        [SerializeField] private Vector2 _scaleRange = new(0.5f, 1.2f);
+        [SerializeField] private ParticleSystem _particleSystem;
 
-        private ParticleSystem _particleSystem;
-        private ParticleCollisionEvent[] collisionEvents = new ParticleCollisionEvent[16];
+        private readonly ParticleCollisionEvent[] _collisionEvents = new ParticleCollisionEvent[MaxCollisionEvents];
 
-        private void Awake() 
+        private EntityRegistry<Enemy> _enemies;
+        private EntityRegistry<Unit> _units;
+
+        public void Compose(EntityIndex index)
         {
-            _particleSystem = GetComponent<ParticleSystem>();    
+            _enemies = index.Enemies;
+            _units = index.Units;
         }
 
-       private void OnParticleCollision(GameObject other) 
+        private void OnDisable()
         {
+            _enemies = null;
+            _units = null;
+        }
 
-            if (_bloodDecalPrefab == null ||other.GetComponent<Enemy.Enemy>() || other.GetComponent<Unit>())  return;
+        private void OnParticleCollision(GameObject other)
+        {
+            if (_bloodDecalPrefab == null || _particleSystem == null || other == null) return;
+            if (_enemies.TryGetOwner(other, out _) || _units.TryGetOwner(other, out _)) return;
 
-            int numCollisionEvents = _particleSystem.GetCollisionEvents(other, collisionEvents);
+            int count = _particleSystem.GetCollisionEvents(other, _collisionEvents);
 
-            for (int i = 0; i < numCollisionEvents; i++)
+            for (int i = 0; i < count; i++)
             {
-                ParticleCollisionEvent collisionEvent = collisionEvents[i];
-                
-                if (Vector3.Dot(collisionEvent.normal, Vector3.up) < 0.7f) 
-                    continue; 
-
-                Vector3 spawnPos = collisionEvent.intersection + (collisionEvent.normal * 0.01f);
-
-                Quaternion finalRotation = Quaternion.LookRotation(collisionEvent.normal) 
-                                        * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
-
-                GameObject decal = Instantiate(_bloodDecalPrefab, spawnPos, finalRotation);
-
-                float randomScale = Random.Range(_minScale, _maxScale);
-                decal.transform.localScale = new Vector3(randomScale, randomScale, 1f);
-
-                Destroy(decal, _decalLifeTime);
+                TrySpawnDecal(_collisionEvents[i]);
             }
+        }
+
+        private void TrySpawnDecal(ParticleCollisionEvent collisionEvent)
+        {
+            if (Vector3.Dot(collisionEvent.normal, Vector3.up) < UpNormalThreshold) return;
+
+            Vector3 spawnPosition = collisionEvent.intersection + collisionEvent.normal * SurfaceOffset;
+            Quaternion rotation = Quaternion.LookRotation(collisionEvent.normal)
+                                  * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+
+            GameObject decal = Instantiate(_bloodDecalPrefab, spawnPosition, rotation);
+
+            float scale = Random.Range(_scaleRange.x, _scaleRange.y);
+            decal.transform.localScale = new Vector3(scale, scale, 1f);
+
+            Destroy(decal, _decalLifeTime);
         }
     }
 }

@@ -1,0 +1,88 @@
+using Game.Configs;
+using Game.Core.Combat;
+using Game.Core.Events;
+using Game.Core.Motion;
+using Game.Events;
+using Game.Weapons;
+using UnityEngine;
+
+namespace Game.Units
+{
+    /// <summary>
+    /// Представление юнита. Отвечает только за себя: здоровье, анимацию, поворот и оружие.
+    /// О смерти сообщает событием, не зная о пуле и сервисах.
+    /// </summary>
+    [RequireComponent(typeof(Collider))]
+    public sealed class Unit : MonoBehaviour
+    {
+        [SerializeField] private UnitConfig _config;
+        [SerializeField] private Animator _animator;
+        [SerializeField] private UnitWeapon _weapon;
+        [SerializeField, Min(0f)] private float _modelYawOffset;
+        [SerializeField] private float _idleYaw = -53.464f;
+
+        private static readonly int HorizontalMoveHash = Animator.StringToHash("horisontalMove");
+
+        private readonly Health _health = new();
+
+        private Facing _facing;
+        private IEventBus _events;
+        private IMovementSpeedProvider _speedProvider;
+
+        public Health Health => _health;
+        public UnitConfig Config => _config;
+        public bool IsAlive => _health.IsAlive;
+
+        private void Awake() => _facing = new Facing(transform);
+
+        /// <summary>
+        /// Внедрение зависимостей от сервиса, который владеет юнитом.
+        /// </summary>
+        public void Compose(IEventBus events, IMovementSpeedProvider speedProvider, IWeaponHitHandler weaponHitHandler)
+        {
+            Unsubscribe();
+
+            _events = events;
+            _speedProvider = speedProvider;
+
+            _health.Changed += OnHealthChanged;
+            _health.Died += OnDied;
+            _health.ResetTo(_config.HitPoints);
+
+            _weapon?.Compose(weaponHitHandler);
+        }
+
+        public void MoveTo(Vector3 position) => transform.position = position;
+
+        /// <summary>
+        /// Получить урон. Владелец юнита (сервис/поведение) решает, кто и за что бьёт.
+        /// </summary>
+        public void TakeDamage(float amount) => _health.TakeDamage(amount);
+
+        public void FaceTowards(Vector3 worldPosition) => _facing.RotateTowards(worldPosition, _modelYawOffset);
+
+        public void ResetFacing() => _facing.SetYaw(_idleYaw);
+
+        private void Update()
+        {
+            if (_animator == null || _speedProvider == null) return;
+
+            _animator.SetFloat(HorizontalMoveHash, _speedProvider.Speed);
+        }
+
+        private void OnHealthChanged(Health health)
+        {
+            // Точка расширения под визуальную реакцию на урон.
+        }
+
+        private void OnDied(Health health) => _events?.Publish(new UnitDiedEvent(this));
+
+        private void OnDisable() => Unsubscribe();
+
+        private void Unsubscribe()
+        {
+            _health.Changed -= OnHealthChanged;
+            _health.Died -= OnDied;
+        }
+    }
+}
