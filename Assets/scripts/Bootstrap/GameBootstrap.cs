@@ -1,4 +1,3 @@
-using Game.Blood;
 using Game.Buffs;
 using Game.Core.Entities;
 using Game.Core.Events;
@@ -29,9 +28,6 @@ namespace Game.Bootstrap
         [SerializeField] private BuffService _buffService;
         [SerializeField] private UnitTargetingService _unitTargeting;
 
-        [Header("Опционально")]
-        [SerializeField] private BloodDecalSpawner _bloodDecalSpawner;
-
         private EntityIndex _entities;
         private IEventBus _events;
         private ICameraProvider _cameras;
@@ -42,12 +38,14 @@ namespace Game.Bootstrap
             _events = new EventBus();
             _cameras = new CameraProvider();
 
+            // Даёт сервисы объектам, создаваемым в рантайме (префабы крови и т.п.).
+            GameContext.Initialize(_events, _entities);
+
             ComposePlayer();
             ComposeUnits();
             ComposeTargeting();
             ComposeEnemies();
             ComposeBuffs();
-            ComposeBlood();
         }
 
         private void ComposePlayer() => _player.Compose(new KeyboardPlayerInput(), _gameLoop);
@@ -76,8 +74,6 @@ namespace Game.Bootstrap
                 new SpawnUnitsEffect(_unitService),
                 new RemoveUnitsEffect(_unitService));
 
-        private void ComposeBlood() => _bloodDecalSpawner?.Compose(_entities);
-
         private void OnDestroy()
         {
             _unitService?.Dispose();
@@ -85,6 +81,7 @@ namespace Game.Bootstrap
             _buffService?.Dispose();
             _player?.Dispose();
             _entities?.Clear();
+            GameContext.Clear();
         }
     }
 }

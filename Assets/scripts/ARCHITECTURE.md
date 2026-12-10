@@ -25,6 +25,8 @@ Buffs/                — BuffPickup (предмет), BuffService (спавн+�
 Player/               — Player (сборка), PlayerMovement (движение), IPlayerInput + KeyboardPlayerInput
 UI/HealthBar/         — HealthBarView (UI), IHealthBarFactory + HealthBarFactory
 Blood/                — BloodDecalSpawner
+World/                — EntityIndex (живой состав мира) + GameContext (сервисы
+                        для объектов, создаваемых в рантайме)
 Bootstrap/            — GameBootstrap (композиционный корень)
 ```
 
@@ -48,7 +50,17 @@ Bootstrap/            — GameBootstrap (композиционный корен
 `IGameLoop` публикует `Updated` / `FixedUpdated`. Сервисы подписываются и не наследуют
 MonoBehaviour ради `Update`. `Time.deltaTime` читается только в `GameLoop` и в представлениях.
 
-### 5. Композиционный корень
+### 5. Объекты, создаваемые в рантайме
+Префабы эффектов (например, `Blood.prefab`) инстанцируются снарядом во время игры,
+поэтому `GameBootstrap` физически не может внедрить им зависимости через инспектор.
+Для них есть `World/GameContext`: композиционный корень один раз кладёт туда `IEventBus`
+и `EntityIndex`, а такой компонент берёт реестры из контекста лениво.
+
+Правило: у компонента остаётся явный `Compose(...)` (его можно вызвать и вручную),
+но если он не вызывался — зависимости подтягиваются из `GameContext`, а при
+недоступном контексте обработчик просто выходит, а не бросает `NullReferenceException`.
+
+### 6. Композиционный корень
 `GameBootstrap` — единственное место, где создаются `EventBus`, `EntityIndex`, `CameraProvider`,
 эффекты и хит-хендлеры, и где сервисы получают зависимости через `Compose(...)` / `Dispose()`.
 

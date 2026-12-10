@@ -1039,7 +1039,6 @@ MonoBehaviour:
   _enemyService: {fileID: 656209314}
   _buffService: {fileID: 1817759632}
   _unitTargeting: {fileID: 993014850}
-  _bloodDecalSpawner: {fileID: 0}
 --- !u!114 &993014850
 MonoBehaviour:
   m_ObjectHideFlags: 0
