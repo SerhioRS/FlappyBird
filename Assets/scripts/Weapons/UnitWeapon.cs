@@ -2,6 +2,7 @@ using Game.Configs;
 using Game.Upgrades;
 using UnityEngine;
 using Game.Enemies;
+using Game.Units;
 
 namespace Game.Weapons
 {
@@ -20,11 +21,11 @@ namespace Game.Weapons
         [SerializeField] private AudioClip _shootSound; 
         [SerializeField] private AudioClip _hitSound;   
         
-        // Ползунки громкости (0 - тихо, 1 - максимум)
         [SerializeField, Range(0f, 1f)] private float _shootVolume = 0.3f; 
         [SerializeField, Range(0f, 1f)] private float _hitVolume = 0.5f;   
 
         private AudioSource _audioSource;
+        private Unit _unit; // Ссылка на юнита
         private readonly RaycastHit[] _hits = new RaycastHit[MaxHitsPerShot];
 
         private IWeaponHitHandler _hitHandler;
@@ -38,16 +39,14 @@ namespace Game.Weapons
 
         private void Awake()
         {
-            // Автоматически создаем или берем AudioSource
-            _audioSource = GetComponent<AudioSource>();
-            if (_audioSource == null)
-            {
-                _audioSource = gameObject.AddComponent<AudioSource>();
-            }
-            _audioSource.playOnAwake = false;
-            _audioSource.spatialBlend = 1f; // 3D звук (слышно откуда стреляют)
+            // Находим компонент Unit на этом же объекте
+            _unit = GetComponentInParent<Unit>(); 
 
-            // Создаем визуальные эффекты
+            _audioSource = GetComponent<AudioSource>();
+            if (_audioSource == null) _audioSource = gameObject.AddComponent<AudioSource>();
+            _audioSource.playOnAwake = false;
+            _audioSource.spatialBlend = 1f; 
+
             _muzzleFlash = CreateEffect("Muzzle Flash", 0.18f, 15, new Vector3(0.05f, 0.05f, 0.05f),
                 new Color(1f, 0.72f, 0.18f), new Color(1f, 0.18f, 0.025f), _flashMaterial);
                 
@@ -60,6 +59,8 @@ namespace Game.Weapons
             _impactEffect.transform.SetParent(transform, true);
             _bloodSplash.transform.SetParent(transform, true);
         }
+
+        // ... (Методы CreateEffect и CreateBloodEffect остаются без изменений) ...
 
         private static ParticleSystem CreateEffect(string effectName, float duration, int particleCount,
             Vector3 startSize, Color startColor, Color endColor, Material material)
@@ -172,6 +173,9 @@ namespace Game.Weapons
         {
             if (_hitHandler == null || _config == null || _muzzle == null || _upgrades == null) return;
 
+            // ГЛАВНАЯ ПРОВЕРКА: Если у юнита нет цели, мы даже не тикаем таймер и не стреляем
+            if (_unit != null && !_unit.HasTarget) return;
+
             _timer += Time.deltaTime;
 
             float multiplier = Mathf.Max(_upgrades.FireRateMultiplier, 0.01f);
@@ -188,7 +192,6 @@ namespace Game.Weapons
             Vector3 origin = _muzzle.position;
             Vector3 direction = _muzzle.forward;
             
-            // Визуал и звук выстрела
             EmitEffect(_muzzleFlash, origin, direction, 15);
             PlayShootSound();
 
@@ -222,7 +225,6 @@ namespace Game.Weapons
 
                 if (_hitSound != null)
                 {
-                    // Используем _hitVolume для громкости попадания
                     AudioSource.PlayClipAtPoint(_hitSound, _hits[i].point, _hitVolume);
                 }
 
@@ -234,10 +236,7 @@ namespace Game.Weapons
         {
             if (_audioSource != null && _shootSound != null)
             {
-                // Небольшой рандом высоты тона, чтобы звуки отряда не сливались в кашу
                 _audioSource.pitch = Random.Range(0.9f, 1.1f);
-                
-                // Используем _shootVolume для громкости выстрела
                 _audioSource.PlayOneShot(_shootSound, _shootVolume);
             }
         }

@@ -30,6 +30,11 @@ namespace Game.Bootstrap
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
+        [Header("Камера")]
+        [Tooltip("Смещение камеры относительно игрока (X, Y, Z). Y - высота, Z - наклон назад.")]
+        [SerializeField] private Vector3 _cameraOffset = new Vector3(0f, 15f, -10f);
+        [SerializeField] private float _cameraSmoothTime = 0.15f;
+
         [Header("Инфраструктура")]
         [SerializeField] private GameLoop _gameLoop;
 
@@ -45,13 +50,13 @@ namespace Game.Bootstrap
         [SerializeField] private BloodDecalSpawner _bloodDecalSpawner;
         [SerializeField] private BloodDecal _bloodDecalPrefab;
 
-        
         private EntityIndex _entities;
         private IEventBus _events;
         private ICameraProvider _cameras;
         private Transform _cameraTransform;
         private Transform _cameraTarget;
-        private Vector3 _cameraOffset;
+        
+        // ВНИМАНИЕ: Старая переменная _cameraOffset удалена отсюда!
         private Vector3 _cameraFollowVelocity;
         private PrefabPool<BloodDecal> _decalPool;
 
@@ -86,9 +91,9 @@ namespace Game.Bootstrap
             ComposePlayer(); Debug.Log("1 Player");
             ComposeEconomy(); Debug.Log("2 Economy");
             ComposeUnits();  Debug.Log("3 Units");
-           _damageNumbers.Compose(_events, _cameras); Debug.Log("4 DamageUI");
+            _damageNumbers.Compose(_events, _cameras); Debug.Log("4 DamageUI");
             ComposeTargeting();  Debug.Log("5 Targeting");
-             ComposeEnemies();  Debug.Log("7 Enemies");
+            ComposeEnemies();  Debug.Log("7 Enemies");
             ComposeFollow();   Debug.Log("6 Follow");
            
             ComposeExpService(); Debug.Log("8 Exp");
@@ -98,7 +103,7 @@ namespace Game.Bootstrap
             ComposeBuffs();
             ComposeBlood();
 
-             _events.Subscribe<GameOverEvent>(OnGameOver);
+            _events.Subscribe<GameOverEvent>(OnGameOver);
         }
 
         private void OnGameOver(GameOverEvent e)
@@ -166,32 +171,35 @@ namespace Game.Bootstrap
             {
                 _player.SetControlledBody(mainUnit.Body);
                 _cameraTarget = mainUnit.transform;
-                if (_cameraTransform != null)
-                    _cameraOffset = _cameraTransform.position - _cameraTarget.position;
             }
         }
 
-        private void LateUpdate()
+         private void LateUpdate()
         {
             if (_unitService == null || _player == null) return;
 
             Unit mainUnit = _unitService.MainUnit;
-            Rigidbody controlledBody = mainUnit != null ? mainUnit.Body : _player.GetComponent<Rigidbody>();
-            _player.SetControlledBody(controlledBody);
+            
+            // Если лидер есть, управляем его телом. Если умер — управляем пустышкой Player
+            if (mainUnit != null)
+            {
+                _player.SetControlledBody(mainUnit.Body);
+            }
+            else
+            {
+                _player.SetControlledBody(_player.GetComponent<Rigidbody>());
+            }
 
             Transform target = mainUnit != null ? mainUnit.transform : _player.transform;
             if (_cameraTransform == null || target == null) return;
 
-            if (_cameraTarget != target)
-            {
-                _cameraTarget = target;
-                _cameraOffset = _cameraTransform.position - target.position;
-                _cameraFollowVelocity = Vector3.zero;
-            }
-
+            // Плавно двигаем камеру к игроку + смещение
             Vector3 desiredPosition = target.position + _cameraOffset;
+            
             _cameraTransform.position = Vector3.SmoothDamp(
-                _cameraTransform.position, desiredPosition, ref _cameraFollowVelocity, 0.18f);
+                _cameraTransform.position, desiredPosition, ref _cameraFollowVelocity, _cameraSmoothTime);
+
+            // УБРАЛИ LookAt. Теперь камера сохраняет тот поворот, который ты задал ей в редакторе!
         }
 
         private void ComposeTargeting() => _unitTargeting.Compose(_gameLoop, _entities);
@@ -210,28 +218,28 @@ namespace Game.Bootstrap
                 new SpawnUnitsEffect(_unitService),
                 new RemoveUnitsEffect(_unitService));
 
-       private void ComposeBlood()
-    {
-        if (_bloodDecalSpawner == null)
+        private void ComposeBlood()
         {
-            Debug.LogError("В GameBootstrap не назначен _bloodDecalSpawner!");
-            return;
+            if (_bloodDecalSpawner == null)
+            {
+                Debug.LogError("В GameBootstrap не назначен _bloodDecalSpawner!");
+                return;
+            }
+
+            if (_bloodDecalPrefab == null)
+            {
+                Debug.LogError("В GameBootstrap не назначен _bloodDecalPrefab!");
+                return;
+            }
+
+            _decalPool = new PrefabPool<BloodDecal>(
+                _bloodDecalPrefab,
+                onRelease: d => d.transform.localScale = Vector3.one);
+
+            _bloodDecalSpawner.Compose(_entities, _decalPool, _events);
+            
+            Debug.Log("Спавнер крови успешно инициализирован!"); 
         }
-
-        if (_bloodDecalPrefab == null)
-        {
-            Debug.LogError("В GameBootstrap не назначен _bloodDecalPrefab!");
-            return;
-        }
-
-        _decalPool = new PrefabPool<BloodDecal>(
-            _bloodDecalPrefab,
-            onRelease: d => d.transform.localScale = Vector3.one);
-
-        _bloodDecalSpawner.Compose(_entities, _decalPool, _events);
-        
-        Debug.Log("Спавнер крови успешно инициализирован!"); // Проверка
-    }
 
         private void OnDestroy()
         {
@@ -241,11 +249,11 @@ namespace Game.Bootstrap
             _player?.Dispose();
             _entities?.Clear();
 
-             _decalPool = null;
+            _decalPool = null;
 
-             _events?.Unsubscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
-              _events?.Unsubscribe<GameOverEvent>(OnGameOver);
-             _expService?.Dispose();
+            _events?.Unsubscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
+            _events?.Unsubscribe<GameOverEvent>(OnGameOver);
+            _expService?.Dispose();
         }
     }
 }

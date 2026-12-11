@@ -38,6 +38,7 @@ namespace Game.Units
         public UnitConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
         public Vector3 FormationOffset { get; set; }
+        public bool HasTarget { get; set; }
 
         private void Awake()
         {
