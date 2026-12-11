@@ -1,7 +1,6 @@
 /* --- ОБЩИЕ НАСТРОЙКИ --- */
 .root-container {
     flex-grow: 1;
-    /* Чтобы UI не блокировал клики мыши там, где нет кнопок */
     pointer-events: none; 
 }
 
@@ -12,20 +11,24 @@
     right: 30px;
     flex-direction: row;
     align-items: center;
-    background-color: rgba(15, 15, 20, 0.85);
+    background-color: rgba(15, 15, 20, 0.9);
     border-radius: 40px;
-    padding: 8px 20px;
-    border-color: #333;
+    padding: 8px 24px;
+    border-color: #00E5FF;
     border-width: 2px;
+    pointer-events: auto;
+    /* Легкая тень */
+    shadow-color: #00E5FF;
+    shadow-offset: 0px 0px;
+    shadow-spread: 5px;
 }
 
 .coin-icon {
     width: 30px;
     height: 30px;
-    background-color: #FFD700; /* Золотой */
+    background-color: #FFD700;
     border-radius: 15px;
-    margin-right: 10px;
-    /* Имитация блика на монете */
+    margin-right: 12px;
     border-left-width: 3px;
     border-left-color: #FFF8B0;
 }
@@ -37,37 +40,81 @@
     text-shadow: 1px 1px 2px black;
 }
 
-/* --- ПАНЕЛЬ МАГАЗИНА --- */
+/* --- ПАНЕЛЬ МАГАЗИНА (АДАПТИВНАЯ) --- */
 .shop-panel {
     position: absolute;
     top: 50%;
     left: 50%;
-    translate: -50% -50%; /* Центрирование */
-    width: 700px;
-    height: 600px;
-    background-color: rgba(20, 20, 25, 0.95);
-    border-radius: 15px;
-    border-width: 2px;
-    border-color: #00E5FF; /* Неоновый голубой */
-    padding: 20px;
-    pointer-events: auto; /* Включаем клики для панели */
+    translate: -50% -50%;
     
-    /* Тень (в UI Toolkit это делается через border или хack, но попробуем так) */
-    border-bottom-width: 6px;
-    border-bottom-color: rgba(0, 229, 255, 0.4);
+    /* Вместо жестких пикселей используем проценты и ограничения */
+    width: 90%;
+    max-width: 900px;
+    height: 90%;
+    max-height: 800px;
+    
+    background-color: rgba(18, 18, 24, 0.98);
+    border-radius: 20px;
+    border-width: 2px;
+    border-color: #00E5FF;
+    padding: 30px;
+    pointer-events: auto; 
+    
+    /* Красивая тень */
+    shadow-color: rgba(0, 0, 0, 0.8);
+    shadow-offset: 5px 5px;
+    shadow-spread: 15px;
+    
+    /* Вертикальное расположение элементов */
+    flex-direction: column;
 }
 
 .shop-title {
-    font-size: 36px;
+    font-size: 32px;
     color: white;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     margin-bottom: 20px;
-    letter-spacing: 2px;
+    letter-spacing: 3px;
+    text-shadow: 0px 0px 10px rgba(0, 229, 255, 0.5);
 }
 
+/* --- СТАТИСТИКА (ПЛАШКИ) --- */
+.stats-panel {
+    flex-direction: row;
+    flex-wrap: wrap; /* ГЛАВНОЕ: разрешаем перенос на новую строку */
+    justify-content: center;
+    gap: 10px; /* Отступы между плашками */
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.stat-badge {
+    font-size: 15px;
+    color: #DDD;
+    background-color: rgba(255, 255, 255, 0.05);
+    padding: 6px 12px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: rgba(0, 229, 255, 0.3);
+    -unity-font-style: bold;
+    white-space: nowrap;
+}
+
+/* Выделяем криты другим цветом */
+.crit-badge {
+    color: #FFD700;
+    border-color: rgba(255, 215, 0, 0.4);
+    background-color: rgba(255, 215, 0, 0.1);
+}
+
+/* --- СПИСОК ТОВАРОВ --- */
 .shop-scroll {
-    flex-grow: 1;
+    flex-grow: 1; /* Занимает всё оставшееся место */
     margin-bottom: 20px;
 }
 
@@ -75,70 +122,87 @@
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
+    padding: 5px; /* Чтобы карточки не прилипали к краям */
 }
 
 /* --- КАРТОЧКА ТОВАРА --- */
 .shop-item {
-    width: 48%; /* Две карточки в ряд */
-    background-color: #2A2A30;
-    border-radius: 10px;
-    padding: 15px;
+    /* Умная ширина: на ПК 2 в ряд, на мобилках 1 в ряд */
+    flex-basis: 48%; 
+    min-width: 250px; 
+    flex-grow: 1;
+    
+    background-color: #23232B;
+    border-radius: 12px;
+    padding: 20px;
     margin-bottom: 15px;
-    border-width: 2px;
-    border-color: transparent;
-    transition-property: border-color, scale;
+    margin-right: 10px;
+    margin-left: 10px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.05);
+    transition-property: border-color, scale, background-color;
     transition-duration: 0.2s;
+    
+    /* Внутри карточки - колонка */
+    flex-direction: column;
 }
 
 .shop-item:hover {
     border-color: #00E5FF;
-    scale: 1.02 1.02; /* Легкое увеличение при наведении */
+    background-color: #2A2A35;
+    scale: 1.02 1.02;
 }
 
 .item-title {
-    font-size: 22px;
-    color: white;
+    font-size: 20px;
+    color: #FFF;
     -unity-font-style: bold;
-    margin-bottom: 5px;
+    margin-bottom: 8px;
+    -unity-text-align: middle-center;
 }
 
 .item-desc {
-    font-size: 14px;
-    color: #AAAAAA;
+    font-size: 13px;
+    color: #888;
     margin-bottom: 15px;
-    flex-grow: 1;
-    white-space: normal; /* Перенос текста */
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .item-price {
-    font-size: 20px;
+    font-size: 22px;
     color: #FFD700;
     -unity-font-style: bold;
-    margin-bottom: 10px;
+    margin-bottom: 15px;
+    -unity-text-align: middle-center;
 }
 
 .buy-button {
     background-color: #00E5FF;
     color: #000;
-    border-radius: 5px;
-    height: 35px;
+    border-radius: 8px;
+    height: 45px;
     -unity-font-style: bold;
+    font-size: 16px;
     border-width: 0;
-    transition-property: background-color;
+    transition-property: background-color, scale;
     transition-duration: 0.1s;
 }
 
 .buy-button:hover {
     background-color: #80F2FF;
+    scale: 1.02 1.02;
 }
 
 .buy-button:active {
+    scale: 0.98 0.98;
     background-color: #00B3CC;
 }
 
 .buy-button:disabled {
-    background-color: #444;
-    color: #888;
+    background-color: #333;
+    color: #666;
+    scale: 1 1;
 }
 
 /* --- КНОПКИ УПРАВЛЕНИЯ --- */
@@ -146,43 +210,41 @@
     position: absolute;
     bottom: 30px;
     right: 30px;
-    width: 150px;
-    height: 50px;
-    background-color: #FF007F; /* Розовый неон */
+    width: 160px;
+    height: 55px;
+    background-color: #FF007F;
     color: white;
-    border-radius: 25px;
+    border-radius: 28px;
     -unity-font-style: bold;
     font-size: 18px;
     border-width: 0;
     pointer-events: auto;
+    transition-property: scale, background-color;
+    transition-duration: 0.15s;
+    shadow-color: #FF007F;
+    shadow-offset: 0px 0px;
+    shadow-spread: 10px;
+}
+
+.open-shop-button:hover {
+    scale: 1.05 1.05;
+    background-color: #FF3399;
 }
 
 .close-button {
-    height: 40px;
+    height: 50px;
     background-color: transparent;
     border-color: #FF007F;
     border-width: 2px;
     color: #FF007F;
-    border-radius: 5px;
-    -unity-font-style: bold;
-}
-.close-button:hover {
-    background-color: rgba(255, 0, 127, 0.1);
-}
-
-.stats-panel {
-    flex-direction: row;
-    justify-content: space-around;
-    background-color: rgba(0, 229, 255, 0.1);
     border-radius: 8px;
-    border-width: 1px;
-    border-color: rgba(0, 229, 255, 0.3);
-    padding: 10px;
-    margin-bottom: 20px;
+    -unity-font-style: bold;
+    font-size: 16px;
+    transition-property: background-color, color;
+    transition-duration: 0.2s;
 }
 
-.stat-label {
-    font-size: 16px;
-    color: #00E5FF;
-    -unity-font-style: bold;
+.close-button:hover {
+    background-color: #FF007F;
+    color: white;
 }

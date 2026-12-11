@@ -29,7 +29,7 @@ namespace Game.Configs
 
         public float GetHealthMultiplier(int level) => 1f + (level - 1) * HealthIncreasePerLevel;
 
-         public float GetRewardMultiplier(int level) => 1f + (level - 1) * RewardIncreasePerLevel;
+        public float GetRewardMultiplier(int level) => Mathf.Max(0.1f, 1f + (level - 1) * RewardIncreasePerLevel);
 
     }
 }

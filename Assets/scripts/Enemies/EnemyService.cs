@@ -23,7 +23,7 @@ namespace Game.Enemies
         [SerializeField, Min(0.1f)] private float _interval = 0.6f;
         [SerializeField, Min(0f)] private float _randomOffsetZ = 4f;
         [SerializeField] DiffficultyConfig _diffConf;
-        private int _currentEnemyLevel;
+        private int _currentEnemyLevel = 1;
 
         private readonly List<EnemyChaseBehaviour> _behaviours = new();
 

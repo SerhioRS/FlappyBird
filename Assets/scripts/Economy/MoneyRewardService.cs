@@ -1,6 +1,6 @@
 using Game.Core.Events;
 using Game.Events;
-using Game.Upgrades; // <-- Добавили пространство имен для PlayerUpgrades
+using Game.Upgrades;
 using UnityEngine;
 
 namespace Game.Economy
@@ -25,11 +25,12 @@ namespace Game.Economy
         private void OnEnemyDied(EnemyDiedEvent e) 
         {
             float multiplier = _upgrades != null ? _upgrades.MoneyMultiplier : 1f;
-            
             int finalReward = Mathf.RoundToInt(e.Reward * multiplier);
-            
-            _wallet.Add(finalReward);
 
+            // ЛОГ 2: Проверяем, долетело ли событие сюда и сколько монет мы хотим начислить
+            Debug.Log($"<color=orange>[MoneyService]</color> Пришло событие смерти! Награда от врага: {e.Reward}. Множитель игрока: {multiplier}. К начислению: {finalReward}");
+
+            _wallet.Add(finalReward);
         }
     }
 }

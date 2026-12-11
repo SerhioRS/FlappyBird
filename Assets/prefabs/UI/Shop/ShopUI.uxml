@@ -8,15 +8,18 @@
             <ui:Label text="0" name="money-label" class="money-label"/>
         </ui:VisualElement>
         
-        <!-- ПАНЕЛЬ МАГАЗИНА (ОДНА!) -->
+        <!-- ПАНЕЛЬ МАГАЗИНА -->
         <ui:VisualElement name="shop-panel" class="shop-panel" style="display: none;">
+            
             <ui:Label text="МАГАЗИН БАФОВ" class="shop-title"/>
             
             <!-- БЛОК СТАТИСТИКИ -->
             <ui:VisualElement class="stats-panel">
-                <ui:Label text="Урон: +0%" name="stat-damage" class="stat-label" />
-                <ui:Label text="Скорострельность: +0%" name="stat-firerate" class="stat-label" />
-                <ui:Label text="Юниты: 1 / 5" name="stat-units" class="stat-label" />
+                <ui:Label text="Урон: +0%" name="stat-damage" class="stat-badge" />
+                <ui:Label text="Скорострельность: +0%" name="stat-firerate" class="stat-badge" />
+                <ui:Label text="Юниты: 1 / 5" name="stat-units" class="stat-badge" />
+                <ui:Label text="Шанс крита: 5.0%" name="stat-crit-chance" class="stat-badge crit-badge" />
+                <ui:Label text="Крит. урон: x1.50" name="stat-crit-damage" class="stat-badge crit-badge" />
             </ui:VisualElement>
 
             <!-- СПИСОК ТОВАРОВ -->
