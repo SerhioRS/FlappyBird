@@ -1137,7 +1137,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d94026a1e1ddfd4eba115596ea14b21, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.UnitWeapon
-  _bulletPrefab: {fileID: 2199908554426843014, guid: fe4ee73c19321ab44a5319400cc0d310, type: 3}
   _muzzle: {fileID: 2837168787573584680}
   _config: {fileID: 11400000, guid: 4ba6129e96bb0264fbe7729a835a90d8, type: 2}
 --- !u!1 &7591285513370299412

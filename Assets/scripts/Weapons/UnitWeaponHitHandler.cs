@@ -11,13 +11,14 @@ using UnityEngine;
 namespace Game.Weapons
 {
     /// <summary>
-    /// Единственная ответственность: правила попадания снаряда юнита —
-    /// не бить своих, заряжать бонусы, наносить урон врагу.
+    /// Единственная ответственность: правила попадания луча юнита —
+    /// не бить своих, заряжать бонусы, наносить урон и импакт только живым врагам.
     /// Все цели находятся по реестрам, без рантайм-поиска компонентов.
     /// </summary>
     public sealed class UnitWeaponHitHandler : IWeaponHitHandler
     {
-        // Максимальная длина луча для поиска точной точки попадания (для эффектов крови)
+        // Длина уточняющего луча, если RaycastHit не дал нормаль поверхности
+        // (например, выстрел начался внутри коллайдера).
         private const float ImpactRayLength = 2f;
 
         // Ссылки на реестры сущностей (чтобы быстро понимать, во что мы попали)
@@ -25,9 +26,9 @@ namespace Game.Weapons
         private readonly EntityRegistry<Enemy> _enemies;
         private readonly EntityRegistry<BuffPickup> _buffs;
 
-        // Шина событий (для отправки сигналов UI, например, для спавна чисел урона)
+        // Шина событий (для отправки сигналов UI и эффектов крови)
         private readonly IEventBus _events;
-        
+
         // Ссылка на прокачку игрока (чтобы учитывать множитель урона)
         private readonly PlayerUpgrades _upgrades;
 
@@ -37,84 +38,91 @@ namespace Game.Weapons
             _ownUnits = index.Units;
             _enemies = index.Enemies;
             _buffs = index.Buffs;
-            
+
             _events = events;
             _upgrades = upgrades;
         }
 
         /// <summary>
-        /// Вызывается из класса Bullet, когда пуля сталкивается с коллайдером.
-        /// Возвращает true, если пуля попала в цель и должна быть уничтожена/возвращена в пул.
+        /// Вызывается из <see cref="UnitWeapon"/> для каждого коллайдера на луче,
+        /// от ближнего к дальнему. Возвращает true, если выстрел принят и должен
+        /// остановиться (раньше пуля в этом случае возвращалась в пул).
         /// </summary>
-        public bool TryConsume(Bullet bullet, Collider other, out Vector3 point, out Vector3 normal)
+        public bool TryConsume(in WeaponHit hit)
         {
-            // Базовые значения для точки и нормали (если рейкаст не удастся)
-            point = bullet.transform.position;
-            normal = bullet.transform.forward;
+            // Пустой коллайдер — луч просто идёт дальше.
+            if (hit.Collider == null) return false;
 
-            // Если пуля столкнулась с пустотой или триггером без коллайдера — игнорируем
-            if (other == null) return false;
+            GameObject target = hit.Collider.gameObject;
 
-            // 1. ПРОВЕРКА НА СВОИХ: 
-            // Если мы попали в юнита из своего реестра — пуля пролетает мимо (или уничтожается без урона).
-            // В нашем случае возвращаем false, чтобы пуля продолжила полет.
-            if (_ownUnits.TryGetOwner(other.gameObject, out _)) return false;
+            // 1. ПРОВЕРКА НА СВОИХ:
+            // В своего юнита не стреляем — луч проходит насквозь, как пуля раньше.
+            if (_ownUnits.TryGetOwner(target, out _)) return false;
 
             // 2. ПРОВЕРКА НА БОНУСЫ:
-            // Если попали в бонус (например, монетку или апгрейд), вызываем его логику и уничтожаем пулю.
-            if (_buffs.TryGetOwner(other.gameObject, out BuffPickup pickup))
+            // Попадание в бонус увеличивает его «заряд» и расходует выстрел.
+            if (_buffs.TryGetOwner(target, out BuffPickup pickup))
             {
                 pickup.OnShot();
                 return true;
             }
 
             // 3. ПРОВЕРКА НА ВРАГА:
-            // Если мы попали не во врага или враг уже мертв — игнорируем.
-            if (!_enemies.TryGetOwner(other.gameObject, out Enemy enemy) || !enemy.IsAlive) return false;
+            // Урон, кровь и стаггер считаются только по живым врагам из реестра.
+            // Пол, декорации и прочие коллайдеры луч проходит насквозь.
+            if (!_enemies.TryGetOwner(target, out Enemy enemy) || !enemy.IsAlive) return false;
 
             // 4. УСПЕШНОЕ ПОПАДАНИЕ ВО ВРАГА:
-            
-            // Отправляем событие для визуальных эффектов (кровь на полу)
+
+            // Точная точка и нормаль теперь приходят прямо из RaycastHit —
+            // второй рейкаст из позиции пули больше не нужен.
+            ResolveImpact(in hit, out Vector3 point, out Vector3 normal);
+
+            // Событие для визуальных эффектов (брызги крови, декали)
             _events.Publish(new EntityHitEvent(point, normal));
 
-            // Вычисляем точную точку касания луча (чтобы кровь вылетала из правильного места)
-            ResolveImpact(bullet, out point, out normal);
-            
-            // Считаем итоговый урон с учетом всех прокачек
-            float actualDamage = bullet.Damage * _upgrades.DamageMultiplier;
-            
-            // Наносим урон врагу (внутри Health сам опубликует событие для чисел урона)
+            // Итоговый урон с учетом всех прокачек
+            float actualDamage = hit.Damage * _upgrades.DamageMultiplier;
+
+            // Наносим урон врагу (Health сам опубликует событие для чисел урона)
             enemy.Health.TakeDamage(actualDamage);
-            
-            // 5. ФИЗИЧЕСКИЙ ЭФФЕКТ:
-            // Откидываем врага назад и вводим в состояние "стаггера" (пошатывания).
-            // Сила передается в Enemy, где применяется импульс по локальной оси -Z.
-            enemy.ApplyStagger(force: 0.3f); 
-            
-            return true; // Пуля выполнила свою задачу и должна вернуться в пул
+
+            // Физический эффект: откидываем врага и вводим в состояние «стаггера».
+            enemy.ApplyStagger(force: 0.3f);
+
+            return true;
         }
 
         /// <summary>
-        /// Вспомогательный метод для определения точной точки попадания и нормали поверхности.
-        /// Нужен для красивого спавна партиклов и декалей крови.
+        /// Определяет точку и нормаль импакта для спавна партиклов и декалей крови.
         /// </summary>
-        private static void ResolveImpact(Bullet bullet, out Vector3 point, out Vector3 normal)
+        private static void ResolveImpact(in WeaponHit hit, out Vector3 point, out Vector3 normal)
         {
-            // Направление полета пули
-            Vector3 direction = bullet.transform.forward;
+            point = hit.Point;
 
-            // Пускаем луч из позиции пули (чуть отступив назад) вперед, чтобы найти поверхность
-            if (Physics.Raycast(bullet.transform.position - direction, direction, out RaycastHit hit, ImpactRayLength))
+            // Обычный путь: RaycastHit уже содержит поверхность.
+            if (hit.Normal.sqrMagnitude > 0.0001f)
             {
-                point = hit.point;
-                normal = hit.normal;
+                normal = hit.Normal;
                 return;
             }
 
-            // Если луч не нашел поверхность (например, пуля пролетела сквозь триггер),
-            // используем позицию самой пули
-            point = bullet.transform.position;
-            normal = direction;
+            // Фолбэк: луч стартовал внутри коллайдера — уточняем поверхность
+            // коротким лучом, как это делала пуля.
+            if (Physics.Raycast(
+                    point - hit.Direction,
+                    hit.Direction,
+                    out RaycastHit surface,
+                    ImpactRayLength,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Collide))
+            {
+                point = surface.point;
+                normal = surface.normal;
+                return;
+            }
+
+            normal = hit.Direction;
         }
     }
 }

@@ -20,7 +20,7 @@ Events/               — доменные события: UnitDiedEvent, EnemyD
 
 Units/                — Unit (представление), IUnitService, UnitService, UnitPlacement, UnitTargetingService
 Enemies/              — Enemy (представление), EnemyService, EnemyChaseBehaviour
-Weapons/              — Bullet (полёт), UnitWeapon (стрельба), IWeaponHitHandler + UnitWeaponHitHandler
+Weapons/              — UnitWeapon (hitscan-луч), WeaponHit, IWeaponHitHandler + UnitWeaponHitHandler
 Buffs/                — BuffPickup (предмет), BuffService (спавн+реакция), IBuffEffect + эффекты
 Player/               — Player (сборка), PlayerMovement (движение), IPlayerInput + KeyboardPlayerInput
 UI/HealthBar/         — HealthBarView (UI), IHealthBarFactory + HealthBarFactory
@@ -52,6 +52,16 @@ MonoBehaviour ради `Update`. `Time.deltaTime` читается только 
 `GameBootstrap` — единственное место, где создаются `EventBus`, `EntityIndex`, `CameraProvider`,
 эффекты и хит-хендлеры, и где сервисы получают зависимости через `Compose(...)` / `Dispose()`.
 
+### 6. Стрельба без префабов (hitscan)
+Каждый выстрел `UnitWeapon` — это один `Physics.RaycastNonAlloc` из `_muzzle` вперёд
+на дистанцию `WeaponConfig.Range`, без инстанцирования, Rigidbody и пула снарядов.
+Попадания сортируются по дистанции и передаются в `IWeaponHitHandler` как `WeaponHit`
+(урон, направление, коллайдер, точка и нормаль из `RaycastHit`), пока выстрел не будет израсходован.
+Правила боя не изменились: свои юниты луч проходит насквозь, бонус заряжается,
+а урон, `EntityHitEvent` (кровь), числа урона и стаггер применяются только к живым врагам
+из `EntityRegistry<Enemy>`. Импакт использует точные точку и нормаль луча,
+поэтому дополнительный рейкаст из позиции пули больше не нужен.
+
 ## Что изменилось по сравнению с исходным кодом
 
 | Было | Стало |
@@ -63,6 +73,7 @@ MonoBehaviour ради `Update`. `Time.deltaTime` читается только 
 | `Enemy` искал юнитов перебором детей игрока | `EnemyChaseBehaviour` + `EntityRegistry<Unit>` |
 | `Gun` наносил урон через `TryGetComponent<IDamageable>` | `IWeaponHitHandler` + реестры |
 | `Bullet` сам решал, кого бить, и сам спавнил кровь при любом коллайдере | `Bullet` только летит; правила — в хит-хендлере |
+| Пуля-префаб с Rigidbody, пулом и `OnTriggerEnter` на каждый выстрел | hitscan: `RaycastNonAlloc` без аллокаций, правила — в хит-хендлере |
 | `HealthBarPositioner` делал `Q<>` каждый кадр и лез в `Camera.main` | `HealthBarView` кэширует элементы, камера из `ICameraProvider` |
 | `UnitService` держал пул и логику расстановки | `UnitPlacement` отдельно |
 | `EnemySpawner`/`BuffSpawner` дублировали пул+таймер | `EnemyService`/`BuffService` |
@@ -78,7 +89,9 @@ MonoBehaviour ради `Update`. `Time.deltaTime` читается только 
 
 ## Замечание по ссылкам в сцене
 
-GUID-ы скриптов сохранены при переименованиях (`Bullet`, `Unit`, `Enemy`, `UnitService`,
+GUID-ы скриптов сохранены при переименованиях (`Unit`, `Enemy`, `UnitService`,
 `EnemyService`, `BuffService`, `BuffPickup`, `HealthBarView`, `GameBootstrap`), поэтому
 сцена и префабы продолжают ссылаться на те же ассеты. Новые компоненты (`GameLoop`,
 `UnitTargetingService`) добавлены в сцену на объект `GameDi` и проброшены в бутстрап.
+`Bullet.cs` и `Bullet.prefab` удалены: ссылки на префаб пули убраны из префабов юнитов,
+оружию достаточно `_muzzle` и `WeaponConfig`.
