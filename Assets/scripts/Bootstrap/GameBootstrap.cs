@@ -147,7 +147,7 @@ namespace Game.Bootstrap
         {
             var hitHandler = new UnitWeaponHitHandler(_entities, _events, _upgrades);
 
-            _unitService.Compose(_events, _entities.Units, _player.Movement, hitHandler, _upgrades, new HealthBarFactory(_events), _cameras);
+            _unitService.Compose(_events, _entities.Units, hitHandler, _upgrades, new HealthBarFactory(_events), _cameras);
             Unit mainUnit = _unitService.Spawn(_player.transform.position);
             if (mainUnit != null)
             {
