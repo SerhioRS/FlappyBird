@@ -218,7 +218,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Gun
   _bulletSpawner: {fileID: 1465065263793310528}
-  _bulletPrefab: {fileID: 7042931900767091753, guid: fe4ee73c19321ab44a5319400cc0d310, type: 3}
   _interval: 0.3
   _shootForce: 50
 --- !u!1 &2968603166843638808
