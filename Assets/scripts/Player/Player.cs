@@ -20,7 +20,14 @@ namespace Game.Player
         private IGameLoop _loop;
 
         public PlayerMovement Movement => _movement;
-        public Transform Body => transform;
+        public Transform Body => _movement != null ? _movementBodyTransform : transform;
+        private Transform _movementBodyTransform;
+
+        public void SetControlledBody(Rigidbody body)
+        {
+            _movement?.SetBody(body);
+            _movementBodyTransform = body != null ? body.transform : transform;
+        }
 
         public void Compose(IPlayerInput input, IGameLoop loop)
         {
@@ -29,6 +36,7 @@ namespace Game.Player
             _input = input;
             _loop = loop;
             _movement = new PlayerMovement(_body, _config);
+            _movementBodyTransform = transform;
 
             _loop.FixedUpdated += OnFixedTick;
         }

@@ -53,6 +53,24 @@ namespace Game.Enemies
             _enemy.LookAt(Target.transform.position);
         }
 
-        private void Move() => _enemy.SetVelocity(_enemy.transform.forward * _enemy.Config.MoveSpeed);
+        private void Move()
+        {
+            if (Target == null)
+            {
+                _enemy.SetVelocity(Vector3.zero);
+                return;
+            }
+
+            Vector3 offset = Target.transform.position - _enemy.transform.position;
+            offset.y = 0f;
+            float distance = offset.magnitude;
+            if (distance <= _enemy.AttackRange)
+            {
+                _enemy.SetVelocity(Vector3.zero);
+                return;
+            }
+
+            _enemy.SetVelocity(offset / distance * _enemy.Config.MoveSpeed);
+        }
     }
 }

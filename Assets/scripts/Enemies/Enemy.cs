@@ -6,6 +6,7 @@ using Game.Core.Motion;
 using Game.Events;
 using Game.UI.HealthBar;
 using Game.Units;
+using System.Collections;
 using UnityEngine;
 
 namespace Game.Enemies
@@ -23,6 +24,8 @@ namespace Game.Enemies
         [SerializeField] private Rigidbody _body;
         [SerializeField] private GameObject _healthBarPrefab;
         [SerializeField] private Animator _animator;
+        [SerializeField, Min(0.1f)] private float _attackRange = 1.4f;
+        [SerializeField, Min(0.05f)] private float _attackInterval = 1f;
 
         // Чистая логика здоровья (без Unity)
         private readonly Health _health = new();
@@ -47,16 +50,20 @@ namespace Game.Enemies
         // --- СОСТОЯНИЕ СТАГГЕРА (РЭГДОЛЛА) ---
         private bool _isStaggered = false;
         private float _staggerTimer = 0f;
-        private readonly float _staggerDuration = 1f; // 1 секунда пошатывания
+        private readonly float _staggerDuration = 1f;
+        private Collider[] _colliders;
+        private Coroutine _attackCoroutine;
 
         public Health Health => _health;
         public Rigidbody Body => _body;
         public EnemyConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
+        public float AttackRange => _attackRange;
 
         private void Awake()
         {
             if (_body == null) _body = GetComponent<Rigidbody>();
+            _colliders = GetComponentsInChildren<Collider>();
             _facing = new Facing(transform, body: _body);
             ConfigureBody();
         }
@@ -106,6 +113,11 @@ namespace Game.Enemies
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
+            _events?.Subscribe<UnitSpawnedEvent>(OnUnitSpawned);
+
+            IgnoreCollisionsWithCurrentUnits();
+            if (_attackCoroutine != null) StopCoroutine(_attackCoroutine);
+            _attackCoroutine = StartCoroutine(AttackRoutine());
 
             // Сбрасываем здоровье с учетом уровня
             _health.ResetTo(_config.HitPoints * hpMult);
@@ -114,6 +126,65 @@ namespace Game.Enemies
             if (_animator != null)
             {
                 _animator.speed = _speedMultiplier;
+            }
+        }
+
+        private void OnUnitSpawned(UnitSpawnedEvent spawned)
+        {
+            if (spawned.Unit != null) IgnoreCollisionsWith(spawned.Unit);
+        }
+
+        private void IgnoreCollisionsWithCurrentUnits()
+        {
+            if (_units == null) return;
+            var units = _units.Items;
+            for (int i = 0; i < units.Count; i++)
+            {
+                if (units[i] != null) IgnoreCollisionsWith(units[i]);
+            }
+        }
+
+        private void IgnoreCollisionsWith(Unit unit)
+        {
+            Collider[] unitColliders = unit.Colliders;
+            if (_colliders == null || unitColliders == null) return;
+
+            for (int i = 0; i < _colliders.Length; i++)
+            {
+                if (_colliders[i] == null) continue;
+                for (int j = 0; j < unitColliders.Length; j++)
+                {
+                    if (unitColliders[j] != null)
+                        Physics.IgnoreCollision(_colliders[i], unitColliders[j], true);
+                }
+            }
+        }
+
+        private IEnumerator AttackRoutine()
+        {
+            var wait = new WaitForSeconds(Mathf.Max(0.05f, _attackInterval));
+            while (true)
+            {
+                yield return wait;
+                if (!IsAlive || _units == null) continue;
+
+                var units = _units.Items;
+                Unit target = null;
+                float nearestDistanceSqr = _attackRange * _attackRange;
+                for (int i = 0; i < units.Count; i++)
+                {
+                    Unit candidate = units[i];
+                    if (candidate == null || !candidate.IsAlive) continue;
+
+                    float distanceSqr = (candidate.transform.position - transform.position).sqrMagnitude;
+                    if (distanceSqr > nearestDistanceSqr) continue;
+
+                    nearestDistanceSqr = distanceSqr;
+                    target = candidate;
+                }
+
+                if (target != null)
+                    target.TakeDamage(_config.ContactDamage * _damageMultiplier);
             }
         }
 
@@ -222,19 +293,6 @@ namespace Game.Enemies
             _healthBar = null;
         }
 
-        /// <summary>
-        /// Контактный урон: если враг врезается в юнита, тот получает урон.
-        /// </summary>
-        private void OnCollisionEnter(Collision other)
-        {
-            if (_units == null) return;
-            if (!_units.TryGetOwner(other.gameObject, out Unit unit)) return;
-
-            // Урон с учетом уровня сложности
-            float actualDamage = _config.ContactDamage * _damageMultiplier;
-            unit.TakeDamage(actualDamage);
-        }
-
         private void OnHealthChanged(Health health) => _healthBar?.Refresh(health);
 
         /// <summary>
@@ -255,7 +313,14 @@ namespace Game.Enemies
 
         private void OnDisable()
         {
+            if (_attackCoroutine != null)
+            {
+                StopCoroutine(_attackCoroutine);
+                _attackCoroutine = null;
+            }
+
             DetachHealthBar();
+            _events?.Unsubscribe<UnitSpawnedEvent>(OnUnitSpawned);
             Unsubscribe();
         }
 
