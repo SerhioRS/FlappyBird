@@ -54,7 +54,35 @@ namespace Game.Enemies
         public EnemyConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
 
-        private void Awake() => _facing = new Facing(transform);
+        private void Awake()
+        {
+            if (_body == null) _body = GetComponent<Rigidbody>();
+            _facing = new Facing(transform, body: _body);
+            ConfigureBody();
+        }
+
+        private void OnEnable()
+        {
+            ConfigureBody();
+            if (_body == null) return;
+            _body.linearVelocity = Vector3.zero;
+            _body.angularVelocity = Vector3.zero;
+            _isStaggered = false;
+            _staggerTimer = 0f;
+            if (_animator != null) _animator.enabled = true;
+        }
+
+        private void ConfigureBody()
+        {
+            if (_body == null) return;
+
+            _body.isKinematic = false;
+            _body.useGravity = true;
+            _body.constraints = RigidbodyConstraints.FreezeRotationX |
+                                RigidbodyConstraints.FreezeRotationZ;
+            _body.interpolation = RigidbodyInterpolation.Interpolate;
+            _body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        }
 
         /// <summary>
         /// Инициализация врага при спавне из пула.
@@ -117,12 +145,22 @@ namespace Game.Enemies
             // 3. Толкаем назад (ForceMode.Impulse дает мгновенный толчок)
             _body.AddForce(knockbackDir * force, ForceMode.Impulse);
             
-            // 4. Прикладываем момент вращения, чтобы он заваливался назад (вокруг локальной оси X)
-            // Отрицательное значение опрокидывает его назад
-            _body.AddTorque(-transform.right * (force * 2f), ForceMode.Impulse); 
+            // Наклон корпуса заблокирован физическими ограничениями: сохраняем устойчивую стойку.
         }
 
-        public void MoveTo(Vector3 position) => transform.position = position;
+        public void MoveTo(Vector3 position)
+        {
+            if (_body != null)
+            {
+                _body.position = position;
+                _body.linearVelocity = Vector3.zero;
+                _body.angularVelocity = Vector3.zero;
+            }
+            else
+            {
+                transform.position = position;
+            }
+        }
 
         public void LookAt(Vector3 worldPosition) => _facing.RotateTowards(worldPosition);
 
@@ -138,15 +176,11 @@ namespace Game.Enemies
             {
                 _staggerTimer -= Time.fixedDeltaTime;
                 
-                // Эффект пошатывания (Wobble): модель качается из стороны в сторону (вокруг оси Z)
-                // Sin создает волнообразное движение, затухающее к концу таймера
-                float wobbleIntensity = Mathf.Sin(Time.time * 30f) * 15f * (_staggerTimer / _staggerDuration);
-                
-                // Сохраняем текущий наклон назад (по X), но добавляем качание (по Z)
-                float currentPitch = transform.localEulerAngles.x; 
-                
-                // Применяем наклон по X (назад) и по Z (влево-вправо)
-                transform.rotation = Quaternion.Euler(currentPitch, transform.eulerAngles.y, wobbleIntensity);
+                // Сохраняем физическую устойчивость во время оглушения; скорость затухает естественно.
+                Vector3 staggerVelocity = _body.linearVelocity;
+                staggerVelocity.x *= 0.92f;
+                staggerVelocity.z *= 0.92f;
+                _body.linearVelocity = staggerVelocity;
 
                 // Если время стана вышло — возвращаем контроль
                 if (_staggerTimer <= 0f)
@@ -164,7 +198,9 @@ namespace Game.Enemies
             }
 
             // Обычное движение, если он не в стане (умножаем на скорость от уровня)
-            _body.linearVelocity = velocity * _speedMultiplier;
+            Vector3 currentVelocity = _body.linearVelocity;
+            Vector3 planarVelocity = velocity * _speedMultiplier;
+            _body.linearVelocity = new Vector3(planarVelocity.x, currentVelocity.y, planarVelocity.z);
         }
 
         /// <summary>
