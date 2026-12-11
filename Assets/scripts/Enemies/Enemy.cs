@@ -11,61 +11,115 @@ using UnityEngine;
 namespace Game.Enemies
 {
     /// <summary>
-    /// Представление врага: здоровье, визуал и поворот.
-    /// Цели ищет поведение, движение задаёт сервис, смерть объявляется событием.
+    /// Представление врага: здоровье, визуал, поворот и физические эффекты (стаггер).
+    /// Цели ищет поведение (EnemyChaseBehaviour), движение задаёт сервис.
+    /// Смерть объявляется через события.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class Enemy : MonoBehaviour
     {
+        [Header("Настройки")]
         [SerializeField] private EnemyConfig _config;
         [SerializeField] private Rigidbody _body;
         [SerializeField] private GameObject _healthBarPrefab;
-
         [SerializeField] private Animator _animator;
 
+        // Чистая логика здоровья (без Unity)
         private readonly Health _health = new();
-
+        
+        // Вспомогательный класс для поворота
         private Facing _facing;
+
+        // Внедряемые зависимости
         private IEventBus _events;
         private EntityRegistry<Unit> _units;
         private ICameraProvider _cameras;
+        
+        // Ссылки на UI полоски здоровья
         private HealthBarView _healthBar;
         private GameObject _healthBarInstance;
+
+        // Множители, которые приходят из EnemyService в зависимости от уровня игрока
+        private float _damageMultiplier = 1f;
+        private float _speedMultiplier = 1f;
+        private float _rewardMultiplier = 1f;
+
+        // --- СОСТОЯНИЕ СТАГГЕРА (РЭГДОЛЛА) ---
+        private bool _isStaggered = false;
+        private float _staggerTimer = 0f;
+        private readonly float _staggerDuration = 1f; // 1 секунда пошатывания
 
         public Health Health => _health;
         public Rigidbody Body => _body;
         public EnemyConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
 
-        private float _damageMultiplier = 1f;
-        private float _speedMultiplier = 1f;
-
-        private float _rewardMultiplier = 1f;
-
         private void Awake() => _facing = new Facing(transform);
 
-        public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units, float hpMult, float dmgMult, float spdMult, float rewardMult)
+        /// <summary>
+        /// Инициализация врага при спавне из пула.
+        /// Принимает множители сложности.
+        /// </summary>
+        public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units, 
+                            float hpMult, float dmgMult, float spdMult, float rewardMult)
         {
-            Unsubscribe();
+            Unsubscribe(); // Защита от двойной подписки
 
             _events = events;
             _cameras = cameras;
             _units = units;
 
+            // Сохраняем множители
             _damageMultiplier = dmgMult;
             _speedMultiplier = spdMult;
             _rewardMultiplier = rewardMult; 
 
+            // Подписываемся на события здоровья
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
 
+            // Сбрасываем здоровье с учетом уровня
             _health.ResetTo(_config.HitPoints * hpMult);
 
-             if (_animator != null)
+            // Ускоряем анимацию в зависимости от множителя скорости
+            if (_animator != null)
             {
                 _animator.speed = _speedMultiplier;
             }
+        }
+
+        /// <summary>
+        /// Вызывается хит-хендлером при попадании пули.
+        /// Откидывает врага назад и запускает анимацию пошатывания.
+        /// </summary>
+        public void ApplyStagger(float force = 8f)
+        {
+            if (_isStaggered) return; // Если уже в стане — игнорируем новый пинок
+
+            _isStaggered = true;
+            _staggerTimer = _staggerDuration;
+            
+            // Отключаем аниматор, чтобы он не боролся с физикой
+            if (_animator != null) _animator.enabled = false;
+
+            // Сбрасываем текущую скорость перед толчком
+            _body.linearVelocity = Vector3.zero;
+            _body.angularVelocity = Vector3.zero;
+
+            // 1. Направление строго назад по локальной оси Z (вперед - это +Z, значит назад - это -Z)
+            Vector3 knockbackDir = -transform.forward;
+            
+            // 2. Обнуляем Y, чтобы врага не подкидывало вверх, а он скользил по полу
+            knockbackDir.y = 0f; 
+            knockbackDir.Normalize();
+
+            // 3. Толкаем назад (ForceMode.Impulse дает мгновенный толчок)
+            _body.AddForce(knockbackDir * force, ForceMode.Impulse);
+            
+            // 4. Прикладываем момент вращения, чтобы он заваливался назад (вокруг локальной оси X)
+            // Отрицательное значение опрокидывает его назад
+            _body.AddTorque(-transform.right * (force * 2f), ForceMode.Impulse); 
         }
 
         public void MoveTo(Vector3 position) => transform.position = position;
@@ -74,7 +128,44 @@ namespace Game.Enemies
 
         public void ResetFacing() => _facing.SetYaw(90f);
 
-        public void SetVelocity(Vector3 velocity) => _body.linearVelocity = velocity * _speedMultiplier;
+        /// <summary>
+        /// Вызывается из EnemyChaseBehaviour каждый физический кадр, чтобы задать скорость.
+        /// Если враг в стаггере — мы игнорируем приказ и управляем им сами.
+        /// </summary>
+        public void SetVelocity(Vector3 velocity)
+        {
+            if (_isStaggered)
+            {
+                _staggerTimer -= Time.fixedDeltaTime;
+                
+                // Эффект пошатывания (Wobble): модель качается из стороны в сторону (вокруг оси Z)
+                // Sin создает волнообразное движение, затухающее к концу таймера
+                float wobbleIntensity = Mathf.Sin(Time.time * 30f) * 15f * (_staggerTimer / _staggerDuration);
+                
+                // Сохраняем текущий наклон назад (по X), но добавляем качание (по Z)
+                float currentPitch = transform.localEulerAngles.x; 
+                
+                // Применяем наклон по X (назад) и по Z (влево-вправо)
+                transform.rotation = Quaternion.Euler(currentPitch, transform.eulerAngles.y, wobbleIntensity);
+
+                // Если время стана вышло — возвращаем контроль
+                if (_staggerTimer <= 0f)
+                {
+                    _isStaggered = false;
+                    
+                    if (_animator != null) _animator.enabled = true;
+                    
+                    // Выравниваем врага строго вертикально, чтобы он снова стоял ровно
+                    transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
+                    _body.angularVelocity = Vector3.zero;
+                }
+                
+                return; // Выходим, чтобы не дать EnemyChaseBehaviour двигать его
+            }
+
+            // Обычное движение, если он не в стане (умножаем на скорость от уровня)
+            _body.linearVelocity = velocity * _speedMultiplier;
+        }
 
         /// <summary>
         /// Создаёт полоску здоровья через сервис UI — сам враг не ищет компоненты.
@@ -95,23 +186,34 @@ namespace Game.Enemies
             _healthBar = null;
         }
 
+        /// <summary>
+        /// Контактный урон: если враг врезается в юнита, тот получает урон.
+        /// </summary>
         private void OnCollisionEnter(Collision other)
         {
             if (_units == null) return;
             if (!_units.TryGetOwner(other.gameObject, out Unit unit)) return;
 
+            // Урон с учетом уровня сложности
             float actualDamage = _config.ContactDamage * _damageMultiplier;
             unit.TakeDamage(actualDamage);
         }
 
         private void OnHealthChanged(Health health) => _healthBar?.Refresh(health);
 
-        private void OnDied(Health health) {
+        /// <summary>
+        /// Вызывается при смерти. Рассчитывает награду с учетом множителя сложности.
+        /// </summary>
+        private void OnDied(Health health) 
+        {
+            // Базовые значения (можно потом вынести в EnemyConfig)
             int baseMoney = 20;
             float baseExp = 60; 
 
+            // Применяем множитель и округляем
             int finalMoney = Mathf.RoundToInt(baseMoney * _rewardMultiplier);
             float finalExp = Mathf.RoundToInt(baseExp * _rewardMultiplier);
+            
             _events?.Publish(new EnemyDiedEvent(this, finalMoney, finalExp)); 
         }
 
@@ -128,12 +230,15 @@ namespace Game.Enemies
             _health.Damaged -= OnDamaged;
         }
 
+        /// <summary>
+        /// Вызывается при получении урона. Публикует событие для спавна чисел урона.
+        /// </summary>
         private void OnDamaged(Health health, float amount)
         {
             _events?.Publish(new DamageNumberEvent(
-                transform.position + Vector3.up * 1.2f, 
+                transform.position + Vector3.up * 1.2f, // Спавним число над головой
                 amount,               
-                isCritical: amount >= health.Max * 0.3f
+                isCritical: amount >= health.Max * 0.3f // Крит, если урон >= 30% от макс. ХП
             ));
         }
     }
