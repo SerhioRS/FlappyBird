@@ -116,8 +116,11 @@ namespace Game.Bootstrap
             int savedMoney = SaveService.GetMoney();
             int currentLevel = SaveService.GetLevel();
 
+            bool isNewGame = !PlayerPrefs.HasKey("Save_Money");
+            int actualMoney = isNewGame ? _startMoney : savedMoney;
 
-            _wallet = new Wallet(_events, _startMoney);
+
+            _wallet = new Wallet(_events, actualMoney);
             _upgrades = new PlayerUpgrades();
             _shopService = new ShopService(_wallet, _events);
             _rewardService = new MoneyRewardService(_events, _wallet);

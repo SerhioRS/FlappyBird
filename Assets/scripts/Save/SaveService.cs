@@ -33,6 +33,24 @@ namespace Game.Save
             PlayerPrefs.DeleteKey(KEY_MONEY);
             PlayerPrefs.DeleteKey(KEY_DMG);
             PlayerPrefs.DeleteKey(KEY_FIRERATE);
+
+            for (int i = 1; i <= 20; i++)
+            {
+                PlayerPrefs.DeleteKey($"Save_ShopPrice_{i}");
+            }
+
+            PlayerPrefs.Save();
+        }
+
+         public static int GetShopPrice(int itemId, int defaultPrice)
+        {
+            return PlayerPrefs.GetInt($"Save_ShopPrice_{itemId}", defaultPrice);
+        }
+
+        public static void SaveShopPrice(int itemId, int price)
+        {
+            PlayerPrefs.SetInt($"Save_ShopPrice_{itemId}", price);
+            PlayerPrefs.Save();
         }
     }
 }

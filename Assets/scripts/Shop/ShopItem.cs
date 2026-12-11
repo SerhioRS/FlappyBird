@@ -1,3 +1,4 @@
+using Game.Save;
 using Game.Upgrades;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace Game.Shop
             Id = id;
             DisplayName = displayName;
             BasePrice = basePrice;
-            CurrentPrice = startPrice;
+            CurrentPrice = SaveService.GetShopPrice(id, startPrice);
             PriceMultiplier = priceMultiplier;
             Effect = effect;
         }
@@ -25,6 +26,7 @@ namespace Game.Shop
         public void IncreasePrice()
         {
             CurrentPrice = Mathf.RoundToInt(CurrentPrice * PriceMultiplier);
+            SaveService.SaveShopPrice(Id, CurrentPrice);
         }
     }
 }
