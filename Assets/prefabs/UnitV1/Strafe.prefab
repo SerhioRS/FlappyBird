@@ -1139,6 +1139,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Weapons.UnitWeapon
   _muzzle: {fileID: 2837168787573584680}
   _config: {fileID: 11400000, guid: 4ba6129e96bb0264fbe7729a835a90d8, type: 2}
+  _flashMaterial: {fileID: 2100000, guid: 5ebb50f0fdaa883499628ef4a1dfaaf9, type: 2}
+  _bloodMaterial: {fileID: 2100000, guid: 1889af67e4430a246a8270814a2b67b9, type: 2}
+  _shootSound: {fileID: 8300000, guid: 019b9f23648ba174a97013a83fb380f1, type: 3}
+  _hitSound: {fileID: 8300000, guid: 4ffd7779d20af004196ba74a26e300b5, type: 3}
+  _shootVolume: 0.204
+  _hitVolume: 0.773
 --- !u!1 &7591285513370299412
 GameObject:
   m_ObjectHideFlags: 0

@@ -27,22 +27,16 @@ namespace Game.Enemies
         [SerializeField, Min(0.1f)] private float _attackRange = 1.4f;
         [SerializeField, Min(0.05f)] private float _attackInterval = 1f;
 
-        // Чистая логика здоровья (без Unity)
         private readonly Health _health = new();
-        
-        // Вспомогательный класс для поворота
         private Facing _facing;
 
-        // Внедряемые зависимости
         private IEventBus _events;
         private EntityRegistry<Unit> _units;
         private ICameraProvider _cameras;
         
-        // Ссылки на UI полоски здоровья
         private HealthBarView _healthBar;
         private GameObject _healthBarInstance;
 
-        // Множители, которые приходят из EnemyService в зависимости от уровня игрока
         private float _damageMultiplier = 1f;
         private float _speedMultiplier = 1f;
         private float _rewardMultiplier = 1f;
@@ -50,7 +44,9 @@ namespace Game.Enemies
         // --- СОСТОЯНИЕ СТАГГЕРА (РЭГДОЛЛА) ---
         private bool _isStaggered = false;
         private float _staggerTimer = 0f;
-        private readonly float _staggerDuration = 1f;
+        
+        // Уменьшили время стана до 0.35 сек, чтобы не было ощущения "зависания"
+        private readonly float _staggerDuration = 0.35f; 
         private Collider[] _colliders;
         private Coroutine _attackCoroutine;
 
@@ -91,25 +87,19 @@ namespace Game.Enemies
             _body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
-        /// <summary>
-        /// Инициализация врага при спавне из пула.
-        /// Принимает множители сложности.
-        /// </summary>
         public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units, 
                             float hpMult, float dmgMult, float spdMult, float rewardMult)
         {
-            Unsubscribe(); // Защита от двойной подписки
+            Unsubscribe();
 
             _events = events;
             _cameras = cameras;
             _units = units;
 
-            // Сохраняем множители
             _damageMultiplier = dmgMult;
             _speedMultiplier = spdMult;
             _rewardMultiplier = rewardMult; 
 
-            // Подписываемся на события здоровья
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
@@ -119,10 +109,8 @@ namespace Game.Enemies
             if (_attackCoroutine != null) StopCoroutine(_attackCoroutine);
             _attackCoroutine = StartCoroutine(AttackRoutine());
 
-            // Сбрасываем здоровье с учетом уровня
             _health.ResetTo(_config.HitPoints * hpMult);
 
-            // Ускоряем анимацию в зависимости от множителя скорости
             if (_animator != null)
             {
                 _animator.speed = _speedMultiplier;
@@ -190,33 +178,29 @@ namespace Game.Enemies
 
         /// <summary>
         /// Вызывается хит-хендлером при попадании пули.
-        /// Откидывает врага назад и запускает анимацию пошатывания.
+        /// Теперь принимает направление выстрела, чтобы откинуть врага по инерции пули.
         /// </summary>
-        public void ApplyStagger(float force = 8f)
+        public void ApplyStagger(Vector3 hitDirection, float force = 12f)
         {
             if (_isStaggered) return; // Если уже в стане — игнорируем новый пинок
 
             _isStaggered = true;
             _staggerTimer = _staggerDuration;
             
-            // Отключаем аниматор, чтобы он не боролся с физикой
             if (_animator != null) _animator.enabled = false;
 
-            // Сбрасываем текущую скорость перед толчком
             _body.linearVelocity = Vector3.zero;
             _body.angularVelocity = Vector3.zero;
 
-            // 1. Направление строго назад по локальной оси Z (вперед - это +Z, значит назад - это -Z)
-            Vector3 knockbackDir = -transform.forward;
-            
-            // 2. Обнуляем Y, чтобы врага не подкидывало вверх, а он скользил по полу
+            // Используем направление пули, а не просто "назад"
+            Vector3 knockbackDir = hitDirection.normalized;
             knockbackDir.y = 0f; 
-            knockbackDir.Normalize();
-
-            // 3. Толкаем назад (ForceMode.Impulse дает мгновенный толчок)
-            _body.AddForce(knockbackDir * force, ForceMode.Impulse);
             
-            // Наклон корпуса заблокирован физическими ограничениями: сохраняем устойчивую стойку.
+            // Защита от нулевого вектора (на всякий случай)
+            if (knockbackDir.sqrMagnitude < 0.01f) knockbackDir = -transform.forward;
+
+            // Толкаем (ForceMode.Impulse дает мгновенный толчок)
+            _body.AddForce(knockbackDir * force, ForceMode.Impulse);
         }
 
         public void MoveTo(Vector3 position)
@@ -247,36 +231,31 @@ namespace Game.Enemies
             {
                 _staggerTimer -= Time.fixedDeltaTime;
                 
-                // Сохраняем физическую устойчивость во время оглушения; скорость затухает естественно.
+                // Плавное затухание скорости, чтобы враг скользил от пули
                 Vector3 staggerVelocity = _body.linearVelocity;
-                staggerVelocity.x *= 0.92f;
-                staggerVelocity.z *= 0.92f;
+                staggerVelocity.x *= 0.88f;
+                staggerVelocity.z *= 0.88f;
                 _body.linearVelocity = staggerVelocity;
 
-                // Если время стана вышло — возвращаем контроль
                 if (_staggerTimer <= 0f)
                 {
                     _isStaggered = false;
                     
                     if (_animator != null) _animator.enabled = true;
                     
-                    // Выравниваем врага строго вертикально, чтобы он снова стоял ровно
                     transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
                     _body.angularVelocity = Vector3.zero;
                 }
                 
-                return; // Выходим, чтобы не дать EnemyChaseBehaviour двигать его
+                return; // Не даем ИИ двигать его, пока действует стан
             }
 
-            // Обычное движение, если он не в стане (умножаем на скорость от уровня)
+            // Обычное движение
             Vector3 currentVelocity = _body.linearVelocity;
             Vector3 planarVelocity = velocity * _speedMultiplier;
             _body.linearVelocity = new Vector3(planarVelocity.x, currentVelocity.y, planarVelocity.z);
         }
 
-        /// <summary>
-        /// Создаёт полоску здоровья через сервис UI — сам враг не ищет компоненты.
-        /// </summary>
         public void AttachHealthBar(IHealthBarFactory factory)
         {
             if (_healthBarInstance != null || factory == null) return;
@@ -295,16 +274,11 @@ namespace Game.Enemies
 
         private void OnHealthChanged(Health health) => _healthBar?.Refresh(health);
 
-        /// <summary>
-        /// Вызывается при смерти. Рассчитывает награду с учетом множителя сложности.
-        /// </summary>
         private void OnDied(Health health) 
         {
-            // Базовые значения (можно потом вынести в EnemyConfig)
             int baseMoney = 20;
             float baseExp = 60; 
 
-            // Применяем множитель и округляем
             int finalMoney = Mathf.RoundToInt(baseMoney * _rewardMultiplier);
             float finalExp = Mathf.RoundToInt(baseExp * _rewardMultiplier);
             
@@ -331,15 +305,12 @@ namespace Game.Enemies
             _health.Damaged -= OnDamaged;
         }
 
-        /// <summary>
-        /// Вызывается при получении урона. Публикует событие для спавна чисел урона.
-        /// </summary>
         private void OnDamaged(Health health, float amount)
         {
             _events?.Publish(new DamageNumberEvent(
-                transform.position + Vector3.up * 1.2f, // Спавним число над головой
+                transform.position + Vector3.up * 1.2f, 
                 amount,               
-                isCritical: amount >= health.Max * 0.3f // Крит, если урон >= 30% от макс. ХП
+                isCritical: amount >= health.Max * 0.3f 
             ));
         }
     }

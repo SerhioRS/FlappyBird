@@ -87,8 +87,9 @@ namespace Game.Weapons
             // Наносим урон врагу (Health сам опубликует событие для чисел урона)
             enemy.Health.TakeDamage(actualDamage);
 
-            // Физический эффект: откидываем врага и вводим в состояние «стаггера».
-            enemy.ApplyStagger(force: 0.3f);
+            // ФИЗИЧЕСКИЙ ЭФФЕКТ: откидываем врага в сторону выстрела и вводим в стан.
+            // Передаем hit.Direction (направление пули) и силу 12f.
+            enemy.ApplyStagger(hit.Direction, 12f);
 
             return true;
         }
