@@ -31,7 +31,6 @@ namespace Game.Units
         private Facing _facing;
         private Collider[] _colliders;
         private IEventBus _events;
-        private IMovementSpeedProvider _speedProvider;
 
         public Health Health => _health;
         public Rigidbody Body => _body;
@@ -70,12 +69,11 @@ namespace Game.Units
         /// <summary>
         /// Внедрение зависимостей от сервиса, который владеет юнитом.
         /// </summary>
-        public void Compose(IEventBus events, IMovementSpeedProvider speedProvider, IWeaponHitHandler weaponHitHandler, PlayerUpgrades upgrades)
+        public void Compose(IEventBus events, IWeaponHitHandler weaponHitHandler, PlayerUpgrades upgrades)
         {
             Unsubscribe();
 
             _events = events;
-            _speedProvider = speedProvider;
 
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
@@ -133,9 +131,11 @@ namespace Game.Units
 
         private void Update()
         {
-            if (_animator == null || _speedProvider == null) return;
+            if (_animator == null || _body == null) return;
 
-            _animator.SetFloat(HorizontalMoveHash, _speedProvider.Speed);
+            Vector3 planarVelocity = _body.linearVelocity;
+            planarVelocity.y = 0f;
+            _animator.SetFloat(HorizontalMoveHash, planarVelocity.magnitude);
         }
 
         private void OnHealthChanged(Health health)

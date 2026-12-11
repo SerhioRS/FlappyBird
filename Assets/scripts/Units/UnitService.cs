@@ -32,8 +32,8 @@ namespace Game.Units
         private PrefabPool<Unit> _pool;
         private UnitPlacement _placement;
         private IEventBus _events;
-        private IMovementSpeedProvider _speedProvider;
         private IWeaponHitHandler _weaponHitHandler;
+        private Vector3 _lastLeaderDirection = Vector3.right;
 
         public IReadOnlyList<Unit> Units => _units;
         public Unit MainUnit => _units.Count > 0 ? _units[0] : null;
@@ -52,7 +52,6 @@ namespace Game.Units
         public void Compose(
             IEventBus events,
             EntityRegistry<Unit> registry,
-            IMovementSpeedProvider speedProvider,
             IWeaponHitHandler weaponHitHandler,
             PlayerUpgrades upgrades,
             IHealthBarFactory healthBarFactory,
@@ -62,7 +61,6 @@ namespace Game.Units
 
             _events = events;
             _registry = registry;
-            _speedProvider = speedProvider;
             _weaponHitHandler = weaponHitHandler;
              _cameras = cameras;
             _healthBarFactory = healthBarFactory;
@@ -74,6 +72,48 @@ namespace Game.Units
 
             _events.Subscribe<UnitDiedEvent>(OnUnitDied);
             _events.Subscribe<LevelUpEvent>(OnLevelUp);
+        }
+
+        private void FixedUpdate()
+        {
+            if (_units.Count < 2) return;
+
+            Unit leader = _units[0];
+            if (leader == null || leader.Body == null) return;
+
+            Vector3 leaderVelocity = leader.Body.linearVelocity;
+            leaderVelocity.y = 0f;
+            if (leaderVelocity.sqrMagnitude > 0.01f)
+                _lastLeaderDirection = leaderVelocity.normalized;
+
+            float spacing = Mathf.Max(1.2f, _unitConfig.UnitRadius * 2f + 0.25f);
+            float followSpeed = Mathf.Max(0.1f, _playerConfig.MoveSpeed);
+            const float arrivalDistance = 0.08f;
+
+            for (int i = 1; i < _units.Count; i++)
+            {
+                Unit follower = _units[i];
+                if (follower == null || follower.Body == null || !follower.IsAlive) continue;
+
+                Vector3 targetPosition = leader.transform.position - _lastLeaderDirection * (spacing * i);
+                Vector3 offset = targetPosition - follower.transform.position;
+                offset.y = 0f;
+
+                Vector3 velocity = follower.Body.linearVelocity;
+                if (offset.sqrMagnitude <= arrivalDistance * arrivalDistance)
+                {
+                    velocity.x = 0f;
+                    velocity.z = 0f;
+                }
+                else
+                {
+                    Vector3 followVelocity = offset.normalized * followSpeed;
+                    velocity.x = followVelocity.x;
+                    velocity.z = followVelocity.z;
+                }
+
+                follower.Body.linearVelocity = velocity;
+            }
         }
 
         private void OnLevelUp(LevelUpEvent e)
@@ -102,7 +142,7 @@ namespace Game.Units
 
             Unit unit = _pool.Get();
             unit.MoveTo(_placement.FindFreePosition(_units, origin));
-            unit.Compose(_events, _speedProvider, _weaponHitHandler, _upgrades);
+            unit.Compose(_events, _weaponHitHandler, _upgrades);
 
             _units.Add(unit);
             _registry.Add(unit);

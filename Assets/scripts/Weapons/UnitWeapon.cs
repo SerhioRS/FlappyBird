@@ -43,6 +43,7 @@ namespace Game.Weapons
         {
             var effectObject = new GameObject(effectName);
             var particles = effectObject.AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particles.main;
             main.duration = duration;
             main.loop = false;
