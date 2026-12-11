@@ -127,7 +127,7 @@ namespace Game.Bootstrap
 
             _shopService.Register(new ShopItem(1, "Солдат", 100, 80,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
             _shopService.Register(new ShopItem(2, "Урон +10%", 60, 50,  new DamageUpgrade(_upgrades, 0.1f)));
-            _shopService.Register(new ShopItem(3, "Скорострельность +15%", 180, 190, new FirerateUpgrade(_upgrades, 0.15f)));
+            _shopService.Register(new ShopItem(3, "Скорострельность +15%", 180, 190, new FirerateUpgrade(_upgrades, 0.0004f)));
 
             _shopUI.Compose(_events, _shopService, _wallet, _upgrades, _unitService);
         }
