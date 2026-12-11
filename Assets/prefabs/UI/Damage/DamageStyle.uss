@@ -40,3 +40,10 @@
     color: #FFD700;
     text-shadow: 2px 2px 0 #FF6B00, 0 0 10px rgba(255, 200, 0, 0.7);
 }
+
+.damage-critical {
+    color: rgb(255, 200, 0); /* Золотой/оранжевый цвет */
+    font-size: 28px;         /* Размер больше базового */
+    -unity-font-style: bold; /* Жирный шрифт */
+    text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.8); /* Тень для читаемости */
+}

@@ -307,11 +307,11 @@ namespace Game.Enemies
 
         private void OnDamaged(Health health, float amount)
         {
-            _events?.Publish(new DamageNumberEvent(
-                transform.position + Vector3.up * 1.2f, 
-                amount,               
-                isCritical: amount >= health.Max * 0.3f 
-            ));
+            // _events?.Publish(new DamageNumberEvent(
+            //     transform.position + Vector3.up * 1.2f, 
+            //     amount,               
+            //     isCritical: amount >= health.Max * 0.3f 
+            // ));
         }
     }
 }

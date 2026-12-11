@@ -160,15 +160,26 @@ namespace Game.Bootstrap
 
             _wallet = new Wallet(_events, actualMoney);
             _upgrades = new PlayerUpgrades();
+            _upgrades.Init(_unitUpgradeConf);
             _shopService = new ShopService(_wallet, _events);
             _rewardService = new MoneyRewardService(_events, _wallet, _upgrades);
 
-            _upgrades.LoadBonuses(SaveService.GetDmgBonus(), SaveService.GetFireRateBonus());
+            _upgrades.LoadBonuses(
+                SaveService.GetDmgBonus(), 
+                SaveService.GetFireRateBonus(),
+                SaveService.GetCritChanceBonus(),
+                SaveService.GetCritDamageBonus()
+            );
             _upgrades.ApplyLevel(currentLevel, _unitUpgradeConf);
 
             _shopService.Register(new ShopItem(1, "Солдат", 100, 80,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
             _shopService.Register(new ShopItem(2, "Урон +10%", 60, 50,  new DamageUpgrade(_upgrades, 0.1f)));
             _shopService.Register(new ShopItem(3, "Скорострельность +15%", 180, 190, new FirerateUpgrade(_upgrades, 0.0004f)));
+            // Шанс крита: +5% (0.05f) за покупку
+            _shopService.Register(new ShopItem(4, "Шанс крита +5%", 150, 100, new CritChanceUpgrade(_upgrades, 0.05f)));
+            
+            // Крит урон: +25% (0.25f) за покупку
+            _shopService.Register(new ShopItem(5, "Крит. урон +25%", 200, 150, new CritDamageUpgrade(_upgrades, 0.25f)));
 
             _shopUI.Compose(_events, _shopService, _wallet, _upgrades, _unitService);
         }

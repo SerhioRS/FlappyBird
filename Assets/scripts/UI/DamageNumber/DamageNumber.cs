@@ -16,7 +16,7 @@ namespace Game.UI.DamageNumber
     public sealed class DamageNumberUIManager : MonoBehaviour
     {
         private const string BaseClass = "damage-number";
-        private const string CriticalClass = "damage-number--critical";
+        private const string CriticalClass = "damage-critical";
 
         [SerializeField, Min(0.1f)] private float _duration = 0.9f;
         [SerializeField, Min(0f)] private float _riseDistance = 90f;
@@ -64,20 +64,34 @@ namespace Game.UI.DamageNumber
         private void OnDamageNumber(DamageNumberEvent e)
         {
             if (_camera == null || _root == null || _root.panel == null) return;
-            if (_active.Count >= _maxActive) return;   // защита от шторма
+            if (_active.Count >= _maxActive) return;   // Защита от спама (шторма)
 
+            // Проверяем, находится ли точка спавна перед камерой
             Vector3 screen = _camera.WorldToScreenPoint(e.Position);
             if (screen.z <= 0f) return;
 
+            // Переводим мировые координаты в координаты UI-панели
             Vector2 panelPos = RuntimePanelUtils.CameraTransformWorldToPanel(
                 _root.panel, e.Position, _camera);
 
-            var label = new Label(e.Amount.ToString());
+            // ФОРМАТИРОВАНИЕ: Округляем урон до целого числа. 
+            // Если крит — добавляем восклицательный знак.
+            string amountText = e.IsCritical 
+                ? $"{Mathf.RoundToInt(e.Amount)}!" 
+                : $"{Mathf.RoundToInt(e.Amount)}";
+
+            var label = new Label(amountText);
             label.AddToClassList(BaseClass);
-            if (e.IsCritical) label.AddToClassList(CriticalClass);
+            
+            // Если крит — добавляем USS-класс (в нем должны быть прописаны цвет и жирность)
+            if (e.IsCritical) 
+            {
+                label.AddToClassList(CriticalClass);
+            }
 
             label.style.left = panelPos.x;
             label.style.top = panelPos.y;
+            
             // Центрируем pivot в точку попадания
             label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
 
@@ -89,7 +103,8 @@ namespace Game.UI.DamageNumber
                 StartPos = panelPos,
                 DriftX = Random.Range(-_driftRange, _driftRange),
                 Elapsed = 0f,
-                StartScale = _startScale * (e.IsCritical ? 1.15f : 1f)
+                // Если крит — визуально делаем цифру больше (на 20%)
+                StartScale = _startScale * (e.IsCritical ? 1.2f : 1f)
             });
         }
 

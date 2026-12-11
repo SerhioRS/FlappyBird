@@ -124,7 +124,6 @@ namespace Game.UI.ShopUIController
         {
             if (_statDamage != null && _upgrades != null)
             {
-                // Считаем в процентах (отнимаем базовую 1.0)
                 float dmgPercent = (_upgrades.DamageMultiplier - 1f) * 100f;
                 _statDamage.text = $"Урон: +{Mathf.RoundToInt(dmgPercent)}%";
             }
@@ -138,6 +137,13 @@ namespace Game.UI.ShopUIController
             if (_statUnits != null && _unitService != null)
             {
                 _statUnits.text = $"Юниты: {_unitService.Count} / {_unitService.Max}";
+            }
+
+            // --- НОВОЕ: ВЫВОДИМ КРИТЫ В СТАТЫ (если у тебя есть для них Label, например "stat-crit") ---
+            // Если лейблов нет, просто выведи в консоль для проверки
+            if (_upgrades != null)
+            {
+                Debug.Log($"[ShopUI] Шанс крита: {_upgrades.CritChance * 100}%, Крит урон: x{_upgrades.CritMultiplier}");
             }
         }
 

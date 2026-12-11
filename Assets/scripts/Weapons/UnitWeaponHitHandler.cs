@@ -71,22 +71,32 @@ namespace Game.Weapons
             // Урон, кровь и стаггер считаются только по живым врагам из реестра.
             if (_enemies.TryGetOwner(target, out Enemy enemy) && enemy.IsAlive)
             {
-                // 4. УСПЕШНОЕ ПОПАДАНИЕ ВО ВРАГА:
                 ResolveImpact(in hit, out Vector3 point, out Vector3 normal);
-
-                // Событие для визуальных эффектов (брызги крови). IsEnemy: true
                 _events.Publish(new EntityHitEvent(point, normal, true));
 
-                // Итоговый урон с учетом всех прокачек
-                float actualDamage = hit.Damage * _upgrades.DamageMultiplier;
+                // 1. Считаем базовый урон
+                float baseDamage = hit.Damage * _upgrades.DamageMultiplier;
+                
+                // 2. Роллим крит (Random.value выдает число от 0.0 до 1.0)
+                bool isCritical = UnityEngine.Random.value <= _upgrades.CritChance;
+                
+                // 3. Если крит выпал — умножаем урон
+                float finalDamage = isCritical ? baseDamage * _upgrades.CritMultiplier : baseDamage;
 
-                // Наносим урон врагу (Health сам опубликует событие для чисел урона)
-                enemy.Health.TakeDamage(actualDamage);
+                // 4. Отправляем событие для цифры урона (передаем finalDamage и флаг isCritical)
+                _events.Publish(new DamageNumberEvent(
+                    point + Vector3.up * 1.2f,
+                    finalDamage,
+                    isCritical
+                ));
 
-                // ФИЗИЧЕСКИЙ ЭФФЕКТ: откидываем врага в сторону выстрела и вводим в стан.
+                // 5. Наносим урон врагу
+                enemy.Health.TakeDamage(finalDamage);
+
+                // 6. Откидываем
                 enemy.ApplyStagger(hit.Direction, 12f);
 
-                return true; // Выстрел остановлен
+                return true;
             }
 
             // 5. ПОПАДАНИЕ В ОКРУЖЕНИЕ (Стены, пол, декорации):

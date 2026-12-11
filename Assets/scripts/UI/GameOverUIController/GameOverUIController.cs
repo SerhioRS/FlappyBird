@@ -87,7 +87,9 @@ namespace Game.UI.GameOverUIController
                 _expService.CurrentExp, 
                 _wallet.Money, 
                 _upgrades.ShopDamageBonus, 
-                _upgrades.ShopFireRateBonus
+                _upgrades.ShopFireRateBonus,
+                _upgrades.CritChance,
+                _upgrades.CritMultiplier
             );
 
             // 2. Возвращаем время и перезагружаем сцену

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee0b17ce9f1095c42bcbe5aa0aac1bd3, type: 3}
+  m_Name: UnitUpgradeConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.UnitUpgradeConfig
+  BaseCritChance: 0.05
+  BaseCritMultiplier: 1.5
+  DamageIncrementPerLevel: 0.1
+  FireRateIncrementPerLevel: 0.05
+  MoveSpeedIncrementPerLevel: 0.05
+  MoneyMultiplierIncrementPerLevel: 0.1
+  CritChanceIncrementPerLevel: 0
+  CritDamageIncrementPerLevel: 0
