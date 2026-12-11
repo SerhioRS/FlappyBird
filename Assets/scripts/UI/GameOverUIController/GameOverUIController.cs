@@ -43,23 +43,20 @@ namespace Game.UI.GameOverUIController
     _panel.pickingMode = PickingMode.Position;
 
     var restartBtn = _root.Q<Button>("restart-button");
-    if (restartBtn != null) 
+    if (restartBtn != null)
     {
-        restartBtn.pickingMode = PickingMode.Position;
-        // Уничтожаем блокировку клика текстом внутри кнопки
-        restartBtn.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
-        restartBtn.clicked += () => {
+        restartBtn.clicked += () =>
+        {
             Debug.Log("<color=green>КЛИК ПО RESTART СРАБОТАЛ!</color>");
             OnRestartClicked();
         };
     }
 
     var resetBtn = _root.Q<Button>("reset-button");
-    if (resetBtn != null) 
+    if (resetBtn != null)
     {
-        resetBtn.pickingMode = PickingMode.Position;
-        resetBtn.Query<VisualElement>().ForEach(e => e.pickingMode = PickingMode.Ignore);
-        resetBtn.clicked += () => {
+        resetBtn.clicked += () =>
+        {
             Debug.Log("<color=red>КЛИК ПО RESET СРАБОТАЛ!</color>");
             OnResetClicked();
         };
