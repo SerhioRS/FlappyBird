@@ -23,25 +23,26 @@ namespace Game.Units
         {
             if (units == null || units.Count == 0) return origin + _firstSpawnOffset;
 
+            Vector3 anchor = units[0].transform.position; // лидер = первый юнит (ты)
             float minDistance = _config.UnitRadius * 2f;
             float minDistanceSqr = minDistance * minDistance;
 
             for (int attempt = 0; attempt < _config.PlacementAttempts; attempt++)
             {
-                Transform anchor = units[Random.Range(0, units.Count)].transform;
                 float angle = Random.Range(0f, Mathf.PI * 2f);
 
-                Vector3 candidate = anchor.position + new Vector3(
-                    Mathf.Cos(angle) * minDistance,
+                // С каждыми 4 попытками чуть расширяем кольцо — не застреваем, если рядом тесно
+                float ring = minDistance * (1f + attempt / 4);
+
+                Vector3 candidate = anchor + new Vector3(
+                    Mathf.Cos(angle) * ring,
                     0f,
-                    Mathf.Sin(angle) * minDistance);
+                    Mathf.Sin(angle) * ring);
 
                 if (IsFree(units, candidate, minDistanceSqr)) return candidate;
             }
 
-            Debug.LogWarning($"[{nameof(UnitPlacement)}] Свободная позиция для юнита не найдена");
-
-            return origin + _firstSpawnOffset;
+            return anchor + _firstSpawnOffset;
         }
 
         private static bool IsFree(IReadOnlyList<Unit> units, Vector3 candidate, float minDistanceSqr)

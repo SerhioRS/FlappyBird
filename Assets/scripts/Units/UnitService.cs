@@ -74,47 +74,47 @@ namespace Game.Units
             _events.Subscribe<LevelUpEvent>(OnLevelUp);
         }
 
-        private void FixedUpdate()
-        {
-            if (_units.Count < 2) return;
+        // private void FixedUpdate()
+        // {
+        //     if (_units.Count < 2) return;
 
-            Unit leader = _units[0];
-            if (leader == null || leader.Body == null) return;
+        //     Unit leader = _units[0];
+        //     if (leader == null || leader.Body == null) return;
 
-            Vector3 leaderVelocity = leader.Body.linearVelocity;
-            leaderVelocity.y = 0f;
-            if (leaderVelocity.sqrMagnitude > 0.01f)
-                _lastLeaderDirection = leaderVelocity.normalized;
+        //     Vector3 leaderVelocity = leader.Body.linearVelocity;
+        //     leaderVelocity.y = 0f;
+        //     if (leaderVelocity.sqrMagnitude > 0.01f)
+        //         _lastLeaderDirection = leaderVelocity.normalized;
 
-            float spacing = Mathf.Max(1.2f, _unitConfig.UnitRadius * 2f + 0.25f);
-            float followSpeed = Mathf.Max(0.1f, _playerConfig.MoveSpeed);
-            const float arrivalDistance = 0.08f;
+        //     float spacing = Mathf.Max(1.2f, _unitConfig.UnitRadius * 2f + 0.25f);
+        //     float followSpeed = Mathf.Max(0.1f, _playerConfig.MoveSpeed);
+        //     const float arrivalDistance = 0.08f;
 
-            for (int i = 1; i < _units.Count; i++)
-            {
-                Unit follower = _units[i];
-                if (follower == null || follower.Body == null || !follower.IsAlive) continue;
+        //     for (int i = 1; i < _units.Count; i++)
+        //     {
+        //         Unit follower = _units[i];
+        //         if (follower == null || follower.Body == null || !follower.IsAlive) continue;
 
-                Vector3 targetPosition = leader.transform.position - _lastLeaderDirection * (spacing * i);
-                Vector3 offset = targetPosition - follower.transform.position;
-                offset.y = 0f;
+        //         Vector3 targetPosition = leader.transform.position - _lastLeaderDirection * (spacing * i);
+        //         Vector3 offset = targetPosition - follower.transform.position;
+        //         offset.y = 0f;
 
-                Vector3 velocity = follower.Body.linearVelocity;
-                if (offset.sqrMagnitude <= arrivalDistance * arrivalDistance)
-                {
-                    velocity.x = 0f;
-                    velocity.z = 0f;
-                }
-                else
-                {
-                    Vector3 followVelocity = offset.normalized * followSpeed;
-                    velocity.x = followVelocity.x;
-                    velocity.z = followVelocity.z;
-                }
+        //         Vector3 velocity = follower.Body.linearVelocity;
+        //         if (offset.sqrMagnitude <= arrivalDistance * arrivalDistance)
+        //         {
+        //             velocity.x = 0f;
+        //             velocity.z = 0f;
+        //         }
+        //         else
+        //         {
+        //             Vector3 followVelocity = offset.normalized * followSpeed;
+        //             velocity.x = followVelocity.x;
+        //             velocity.z = followVelocity.z;
+        //         }
 
-                follower.Body.linearVelocity = velocity;
-            }
-        }
+        //         follower.Body.linearVelocity = velocity;
+        //     }
+        // }
 
         private void OnLevelUp(LevelUpEvent e)
         {
@@ -128,32 +128,17 @@ namespace Game.Units
 
         public Unit Spawn(Vector3 origin)
         {
-            if (!HasFreeSlot)
-            {
-                Debug.LogWarning($"[{nameof(UnitService)}] Достигнут лимит отряда ({Max})");
-                return null;
-            }
-
-            if (_pool == null || _unitPrefab == null)
-            {
-                Debug.LogWarning($"[{nameof(UnitService)}] Пул юнитов не инициализирован");
-                return null;
-            }
+            Vector3 anchor = _units.Count > 0 ? _units[0].transform.position : origin;
+            Vector3 spawnPos = _placement.FindFreePosition(_units, origin);
 
             Unit unit = _pool.Get();
-            unit.MoveTo(_placement.FindFreePosition(_units, origin));
+
+            unit.MoveTo(spawnPos);
+            unit.FormationOffset = spawnPos - anchor;
             unit.Compose(_events, _weaponHitHandler, _upgrades);
 
             _units.Add(unit);
             _registry.Add(unit);
-
-            if(_healthBarFactory != null || _healthBarPrefab != null)
-            {
-                HealthBarView bar = _healthBarFactory.Create(_healthBarPrefab, unit.transform, unit.Health, _cameras);
-            }
-
-            Changed?.Invoke();
-
             return unit;
         }
 

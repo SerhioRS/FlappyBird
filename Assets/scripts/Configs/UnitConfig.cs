@@ -11,6 +11,7 @@ namespace Game.Configs
          [field: SerializeField, Min(1)] public int PlacementAttempts {get; private set;} = 16; 
          [field: SerializeField, Min(0.1f)] public float FindEnemyRadius {get; private set;} = 2f;
          [field: SerializeField, Min(0.1f)] public float MaxSearchRadius {get; private set;} = 1f;
+         [field: SerializeField, Min(0f)] public float MoveSpeed { get; private set; } = 2f;
     }
 
     

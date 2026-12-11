@@ -15,6 +15,8 @@ namespace Game.Units
         private EntityIndex _index;
         private IGameLoop _loop;
 
+        private float _searchTimer;
+        private const float SearchInterval = 0.1f;
         public void Compose(IGameLoop loop, EntityIndex index)
         {
             Dispose();
@@ -26,31 +28,56 @@ namespace Game.Units
 
         private void OnFixedTick(float _)
         {
-            if (_index == null) return;
+             if (_index == null) return;
+
+            _searchTimer += Time.deltaTime;
+            if (_searchTimer < SearchInterval) return;
+            _searchTimer = 0f;
 
             var units = _index.Units.Items;
+            var enemies = _index.Enemies.Items;
+
+            if (units.Count == 0 || enemies.Count == 0) return;
+
             for (int i = 0; i < units.Count; i++)
             {
-                Aim(units[i]);
+                Aim(units[i], enemies);
             }
         }
 
-        private void Aim(Unit unit)
+       private void Aim(Unit unit, System.Collections.Generic.IReadOnlyList<Game.Enemies.Enemy> enemies)
         {
             if (unit == null || !unit.IsAlive) return;
 
-            var enemy = _index.Enemies.FindNearest(
-                unit.transform.position,
-                unit.Config.FindEnemyRadius,
-                candidate => candidate.IsAlive);
+            float sqrRadius = unit.Config.FindEnemyRadius * unit.Config.FindEnemyRadius;
+            Vector3 unitPos = unit.transform.position;
+            
+            Game.Enemies.Enemy nearestEnemy = null;
+            float minSqrDistance = sqrRadius;
 
-            if (enemy == null)
+            for (int i = 0; i < enemies.Count; i++)
             {
-                unit.ResetFacing();
-                return;
+                var enemy = enemies[i];
+                if (enemy == null || !enemy.IsAlive) continue;
+
+                // Считаем квадрат дистанции (без извлечения корня)
+                float sqrDist = (enemy.transform.position - unitPos).sqrMagnitude;
+                
+                if (sqrDist < minSqrDistance)
+                {
+                    minSqrDistance = sqrDist;
+                    nearestEnemy = enemy;
+                }
             }
 
-            unit.FaceTowards(enemy.transform.position);
+            if (nearestEnemy != null)
+            {
+                unit.FaceTowards(nearestEnemy.transform.position);
+            }
+            else
+            {
+                unit.ResetFacing();
+            }
         }
 
         public void Dispose()

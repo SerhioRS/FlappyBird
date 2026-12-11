@@ -37,6 +37,7 @@ namespace Game.Units
         public Collider[] Colliders => _colliders;
         public UnitConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
+        public Vector3 FormationOffset { get; set; }
 
         private void Awake()
         {
@@ -79,13 +80,37 @@ namespace Game.Units
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
              float maxHp = _config.HitPoints * upgrades.HealthMultiplier;
-            _health.ResetTo(_config.HitPoints);
+            _health.ResetTo(maxHp);
 
             _weapon?.Compose(weaponHitHandler, upgrades);
 
             _events.Publish(new UnitSpawnedEvent(this));
 
             _events.Publish(new UnitHealthChangedEvent(this, _health.Current, _health.Max));
+        }
+
+        public void MoveToward(Vector3 worldTarget)
+        {
+            if (_body == null) return;
+
+            Vector3 toTarget = worldTarget - _body.position;
+            toTarget.y = 0f;
+
+            float stopDist = _config.UnitRadius; // мёртвая зона ~ радиус
+            Vector3 velocity = _body.linearVelocity;
+
+            if (toTarget.sqrMagnitude <= stopDist * stopDist)
+            {
+                velocity.x = 0f;
+                velocity.z = 0f;
+                _body.linearVelocity = velocity;
+                return;
+            }
+
+            Vector3 dir = toTarget.normalized;
+            velocity.x = dir.x * _config.MoveSpeed;
+            velocity.z = dir.z * _config.MoveSpeed;
+            _body.linearVelocity = velocity;
         }
 
         public void UpdateStats(PlayerUpgrades upgrades)
@@ -135,7 +160,17 @@ namespace Game.Units
 
             Vector3 planarVelocity = _body.linearVelocity;
             planarVelocity.y = 0f;
-            _animator.SetFloat(HorizontalMoveHash, planarVelocity.magnitude);
+
+            float speed = planarVelocity.magnitude;
+
+            // Если скорость очень маленькая, принудительно обнуляем её для аниматора
+            // 0.1f — это примерный порог. Если анимация всё равно дергается, увеличь до 0.15f или 0.2f
+            if (speed < 0.1f)
+            {
+                speed = 0f;
+            }
+
+            _animator.SetFloat(HorizontalMoveHash, speed);
         }
 
         private void OnHealthChanged(Health health)

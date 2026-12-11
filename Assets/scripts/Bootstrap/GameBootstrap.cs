@@ -39,6 +39,7 @@ namespace Game.Bootstrap
         [SerializeField] private EnemyService _enemyService;
         [SerializeField] private BuffService _buffService;
         [SerializeField] private UnitTargetingService _unitTargeting;
+        [SerializeField] private UnitFollowService _unitFollowService;
 
         [Header("Кровь")]
         [SerializeField] private BloodDecalSpawner _bloodDecalSpawner;
@@ -82,13 +83,15 @@ namespace Game.Bootstrap
             _cameraTransform = _cameras.Transform;
             if (_cameraTransform != null) _cameraTransform.SetParent(null, true);
 
-            ComposePlayer();
-            ComposeEconomy();
-            ComposeUnits();
-           _damageNumbers.Compose(_events, _cameras);
-            ComposeTargeting();
-            ComposeEnemies();
-            ComposeExpService();
+            ComposePlayer(); Debug.Log("1 Player");
+            ComposeEconomy(); Debug.Log("2 Economy");
+            ComposeUnits();  Debug.Log("3 Units");
+           _damageNumbers.Compose(_events, _cameras); Debug.Log("4 DamageUI");
+            ComposeTargeting();  Debug.Log("5 Targeting");
+             ComposeEnemies();  Debug.Log("7 Enemies");
+            ComposeFollow();   Debug.Log("6 Follow");
+           
+            ComposeExpService(); Debug.Log("8 Exp");
             _levelUI.Compose(_events);
             _gameOverUI.Compose(_events, _wallet, _upgrades, _expService);
             _expService.PublishCurrentState();
@@ -110,6 +113,16 @@ namespace Game.Bootstrap
         {
             _expService = new ExpirianceService(_events, SaveService.GetLevel(), SaveService.GetExp());
             _events.Subscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
+        }
+
+        private void ComposeFollow()
+        {
+            if (_unitFollowService == null)
+            {
+                Debug.LogError("[GameBootstrap] _unitFollowService НЕ НАЗНАЧЕН в инспекторе!");
+                return;
+            }
+            _unitFollowService.Compose(_gameLoop, _unitService);
         }
 
         private void OnEnemyDiedForExp(EnemyDiedEvent e)
@@ -232,7 +245,7 @@ namespace Game.Bootstrap
 
              _events?.Unsubscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
               _events?.Unsubscribe<GameOverEvent>(OnGameOver);
-             _expService.Dispose();
+             _expService?.Dispose();
         }
     }
 }
