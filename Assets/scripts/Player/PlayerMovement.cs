@@ -19,7 +19,17 @@ namespace Game.Player
             _config = config;
         }
 
-        public float Speed => _body != null ? _body.linearVelocity.magnitude : 0f;
+        public float Speed
+        {
+            get
+            {
+                if (_body == null) return 0f;
+
+                Vector3 planarVelocity = _body.linearVelocity;
+                planarVelocity.y = 0f;
+                return planarVelocity.magnitude;
+            }
+        }
 
         public void SetBody(Rigidbody body)
         {

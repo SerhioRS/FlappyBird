@@ -57,7 +57,7 @@ namespace Game.Enemies
         {
             if (Target == null)
             {
-                _enemy.SetVelocity(Vector3.zero);
+                _enemy.SetVelocity(_enemy.transform.forward * _enemy.Config.MoveSpeed);
                 return;
             }
 
