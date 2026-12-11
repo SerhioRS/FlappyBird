@@ -12,11 +12,13 @@ namespace Game.Core.Motion
         private const float YawOffsetThreshold = 0.01f;
 
         private readonly Transform _self;
+        private readonly Rigidbody _body;
         private readonly float _turnSpeed;
 
-        public Facing(Transform self, float turnSpeed = 600f)
+        public Facing(Transform self, float turnSpeed = 600f, Rigidbody body = null)
         {
             _self = self;
+            _body = body;
             _turnSpeed = turnSpeed;
         }
 
@@ -42,10 +44,15 @@ namespace Game.Core.Motion
             targetRotation.x = 0f;
             targetRotation.z = 0f;
 
-            _self.rotation = Quaternion.RotateTowards(
+            Quaternion nextRotation = Quaternion.RotateTowards(
                 _self.rotation,
                 targetRotation,
-                _turnSpeed * Time.deltaTime);
+                _turnSpeed * Time.fixedDeltaTime);
+
+            if (_body != null && !_body.isKinematic)
+                _body.MoveRotation(nextRotation);
+            else
+                _self.rotation = nextRotation;
         }
     }
 }

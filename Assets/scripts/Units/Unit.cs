@@ -14,9 +14,11 @@ namespace Game.Units
     /// О смерти сообщает событием, не зная о пуле и сервисах.
     /// </summary>
     [RequireComponent(typeof(Collider))]
+    [RequireComponent(typeof(Rigidbody))]
     public sealed class Unit : MonoBehaviour
     {
         [SerializeField] private UnitConfig _config;
+        [SerializeField] private Rigidbody _body;
         [SerializeField] private Animator _animator;
         [SerializeField] private UnitWeapon _weapon;
         [SerializeField, Min(0f)] private float _modelYawOffset;
@@ -34,7 +36,32 @@ namespace Game.Units
         public UnitConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
 
-        private void Awake() => _facing = new Facing(transform);
+        private void Awake()
+        {
+            if (_body == null) _body = GetComponent<Rigidbody>();
+            _facing = new Facing(transform, body: _body);
+            ConfigureBody();
+        }
+
+        private void OnEnable()
+        {
+            ConfigureBody();
+            if (_body == null) return;
+            _body.linearVelocity = Vector3.zero;
+            _body.angularVelocity = Vector3.zero;
+        }
+
+        private void ConfigureBody()
+        {
+            if (_body == null) return;
+
+            _body.isKinematic = false;
+            _body.useGravity = true;
+            _body.constraints = RigidbodyConstraints.FreezeRotationX |
+                                RigidbodyConstraints.FreezeRotationZ;
+            _body.interpolation = RigidbodyInterpolation.Interpolate;
+            _body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        }
 
         /// <summary>
         /// Внедрение зависимостей от сервиса, который владеет юнитом.
@@ -77,7 +104,19 @@ namespace Game.Units
                 isCritical));
         }
 
-        public void MoveTo(Vector3 position) => transform.position = position;
+        public void MoveTo(Vector3 position)
+        {
+            if (_body != null)
+            {
+                _body.position = position;
+                _body.linearVelocity = Vector3.zero;
+                _body.angularVelocity = Vector3.zero;
+            }
+            else
+            {
+                transform.position = position;
+            }
+        }
 
         /// <summary>
         /// Получить урон. Владелец юнита (сервис/поведение) решает, кто и за что бьёт.
