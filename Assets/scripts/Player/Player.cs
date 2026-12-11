@@ -37,7 +37,7 @@ namespace Game.Player
         {
             if (_input == null || _movement == null) return;
 
-            _movement.Apply(_input.Horizontal);
+            _movement.Apply(_input.Horizontal, _input.Vertical);
         }
 
         public void Dispose()

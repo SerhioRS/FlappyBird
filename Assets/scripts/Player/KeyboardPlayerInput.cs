@@ -16,5 +16,18 @@ namespace Game.Player
                 return left + right;
             }
         }
+
+        public float Vertical
+        {
+            get
+            {
+                var kb = Keyboard.current;
+                if (kb == null) return 0f;
+
+                float down = (kb.sKey.isPressed || kb.downArrowKey.isPressed) ? 1f : 0f;
+                float up   = (kb.wKey.isPressed || kb.upArrowKey.isPressed)   ?  -1f : 0f;
+                return down + up;
+            }
+        }
     }
 }

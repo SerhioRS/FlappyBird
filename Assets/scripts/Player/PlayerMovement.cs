@@ -21,10 +21,20 @@ namespace Game.Player
 
         public float Speed => _body != null ? _body.linearVelocity.magnitude : 0f;
 
-        public void Apply(float horizontal)
+        public void Apply(float horizontal, float vertical)
         {
             Vector3 velocity = _body.linearVelocity;
-            velocity.z = Mathf.Clamp(horizontal, -1f, 1f) * _config.MoveSpeed;
+
+            Vector3 moveDir = new Vector3(vertical, 0f, horizontal);
+
+            if(moveDir.sqrMagnitude > 1f)
+            {
+                moveDir.Normalize();
+            }
+
+            velocity.x = moveDir.x * _config.MoveSpeed;
+            velocity.z = moveDir.z * _config.MoveSpeed;
+
             _body.linearVelocity = velocity;
         }
     }
