@@ -1,5 +1,6 @@
 using Game.Blood;
 using Game.Buffs;
+using Game.Configs;
 using Game.Core.Entities;
 using Game.Core.Events;
 using Game.Core.Loop;
@@ -88,6 +89,8 @@ namespace Game.Bootstrap
         
         private CombatFeedbackService _feedbackService;
 
+        [SerializeField] private UnitUpgradeConfig _unitUpgradeConf;
+
         private void Awake()
         {
             _entities = new EntityIndex();
@@ -158,10 +161,10 @@ namespace Game.Bootstrap
             _wallet = new Wallet(_events, actualMoney);
             _upgrades = new PlayerUpgrades();
             _shopService = new ShopService(_wallet, _events);
-            _rewardService = new MoneyRewardService(_events, _wallet);
+            _rewardService = new MoneyRewardService(_events, _wallet, _upgrades);
 
             _upgrades.LoadBonuses(SaveService.GetDmgBonus(), SaveService.GetFireRateBonus());
-            _upgrades.ApplyLevel(currentLevel);
+            _upgrades.ApplyLevel(currentLevel, _unitUpgradeConf);
 
             _shopService.Register(new ShopItem(1, "Солдат", 100, 80,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
             _shopService.Register(new ShopItem(2, "Урон +10%", 60, 50,  new DamageUpgrade(_upgrades, 0.1f)));

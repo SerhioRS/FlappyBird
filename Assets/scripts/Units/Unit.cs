@@ -40,6 +40,8 @@ namespace Game.Units
         public Vector3 FormationOffset { get; set; }
         public bool HasTarget { get; set; }
 
+        private float _currentMoveSpeed;
+
         private void Awake()
         {
             if (_body == null) _body = GetComponent<Rigidbody>();
@@ -83,6 +85,8 @@ namespace Game.Units
              float maxHp = _config.HitPoints * upgrades.HealthMultiplier;
             _health.ResetTo(maxHp);
 
+            _currentMoveSpeed = _config.MoveSpeed * upgrades.MoveSpeedMultiplier;
+
             _weapon?.Compose(weaponHitHandler, upgrades);
 
             _events.Publish(new UnitSpawnedEvent(this));
@@ -97,7 +101,7 @@ namespace Game.Units
             Vector3 toTarget = worldTarget - _body.position;
             toTarget.y = 0f;
 
-            float stopDist = _config.UnitRadius; // мёртвая зона ~ радиус
+            float stopDist = _config.UnitRadius; 
             Vector3 velocity = _body.linearVelocity;
 
             if (toTarget.sqrMagnitude <= stopDist * stopDist)
@@ -109,8 +113,9 @@ namespace Game.Units
             }
 
             Vector3 dir = toTarget.normalized;
-            velocity.x = dir.x * _config.MoveSpeed;
-            velocity.z = dir.z * _config.MoveSpeed;
+            
+            velocity.x = dir.x * _currentMoveSpeed;
+            velocity.z = dir.z * _currentMoveSpeed;
             _body.linearVelocity = velocity;
         }
 
@@ -120,6 +125,8 @@ namespace Game.Units
             
             float newMaxHp = _config.HitPoints * upgrades.HealthMultiplier;
             _health.SetMax(newMaxHp);
+
+            _currentMoveSpeed = _config.MoveSpeed * upgrades.MoveSpeedMultiplier;
         
         }
 

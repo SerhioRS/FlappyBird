@@ -276,8 +276,8 @@ namespace Game.Enemies
 
         private void OnDied(Health health) 
         {
-            int baseMoney = 20;
-            float baseExp = 60; 
+            int baseMoney = _config.BaseMoneyReward;
+            float baseExp = _config.BaseExpReward; 
 
             int finalMoney = Mathf.RoundToInt(baseMoney * _rewardMultiplier);
             float finalExp = Mathf.RoundToInt(baseExp * _rewardMultiplier);

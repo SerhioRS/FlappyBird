@@ -49,6 +49,8 @@ namespace Game.Units
         private IHealthBarFactory _healthBarFactory;
         private readonly Dictionary<Unit, HealthBarView> _healthBars = new();
 
+        [SerializeField] private UnitUpgradeConfig _unitUpgradeConf;
+
         public void Compose(
             IEventBus events,
             EntityRegistry<Unit> registry,
@@ -76,7 +78,7 @@ namespace Game.Units
 
         private void OnLevelUp(LevelUpEvent e)
         {
-            _upgrades.ApplyLevel(e.NewLevel);
+            _upgrades.ApplyLevel(e.NewLevel, _unitUpgradeConf);
             
             for (int i = 0; i < _units.Count; i++)
             {
