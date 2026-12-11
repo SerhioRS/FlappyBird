@@ -29,16 +29,20 @@ namespace Game.Units
         private readonly Health _health = new();
 
         private Facing _facing;
+        private Collider[] _colliders;
         private IEventBus _events;
         private IMovementSpeedProvider _speedProvider;
 
         public Health Health => _health;
+        public Rigidbody Body => _body;
+        public Collider[] Colliders => _colliders;
         public UnitConfig Config => _config;
         public bool IsAlive => _health.IsAlive;
 
         private void Awake()
         {
             if (_body == null) _body = GetComponent<Rigidbody>();
+            _colliders = GetComponentsInChildren<Collider>();
             _facing = new Facing(transform, body: _body);
             ConfigureBody();
         }

@@ -10,7 +10,7 @@ namespace Game.Player
     /// </summary>
     public sealed class PlayerMovement : IMovementSpeedProvider
     {
-        private readonly Rigidbody _body;
+        private Rigidbody _body;
         private readonly PlayerConfig _config;
 
         public PlayerMovement(Rigidbody body, PlayerConfig config)
@@ -20,6 +20,27 @@ namespace Game.Player
         }
 
         public float Speed => _body != null ? _body.linearVelocity.magnitude : 0f;
+
+        public void SetBody(Rigidbody body)
+        {
+            if (_body == body) return;
+            if (_body != null)
+            {
+                Vector3 velocity = _body.linearVelocity;
+                velocity.x = 0f;
+                velocity.z = 0f;
+                _body.linearVelocity = velocity;
+            }
+
+            _body = body;
+            if (_body != null)
+            {
+                Vector3 velocity = _body.linearVelocity;
+                velocity.x = 0f;
+                velocity.z = 0f;
+                _body.linearVelocity = velocity;
+            }
+        }
 
         public void Apply(float horizontal, float vertical)
         {

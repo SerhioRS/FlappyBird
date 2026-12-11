@@ -36,6 +36,7 @@ namespace Game.Units
         private IWeaponHitHandler _weaponHitHandler;
 
         public IReadOnlyList<Unit> Units => _units;
+        public Unit MainUnit => _units.Count > 0 ? _units[0] : null;
         public int Count => _units.Count;
         public int Max => _playerConfig.MaxUnits;
         public bool HasFreeSlot => Count < Max;

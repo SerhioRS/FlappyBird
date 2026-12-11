@@ -48,6 +48,10 @@ namespace Game.Bootstrap
         private EntityIndex _entities;
         private IEventBus _events;
         private ICameraProvider _cameras;
+        private Transform _cameraTransform;
+        private Transform _cameraTarget;
+        private Vector3 _cameraOffset;
+        private Vector3 _cameraFollowVelocity;
         private PrefabPool<BloodDecal> _decalPool;
 
         [Header("Экономика")]
@@ -75,6 +79,8 @@ namespace Game.Bootstrap
             _entities = new EntityIndex();
             _events = new EventBus();
             _cameras = new CameraProvider();
+            _cameraTransform = _cameras.Transform;
+            if (_cameraTransform != null) _cameraTransform.SetParent(null, true);
 
             ComposePlayer();
             ComposeEconomy();
@@ -142,7 +148,37 @@ namespace Game.Bootstrap
             var hitHandler = new UnitWeaponHitHandler(_entities, _events, _upgrades);
 
             _unitService.Compose(_events, _entities.Units, _player.Movement, hitHandler, _upgrades, new HealthBarFactory(_events), _cameras);
-            _unitService.Spawn(_player.transform.position);
+            Unit mainUnit = _unitService.Spawn(_player.transform.position);
+            if (mainUnit != null)
+            {
+                _player.SetControlledBody(mainUnit.Body);
+                _cameraTarget = mainUnit.transform;
+                if (_cameraTransform != null)
+                    _cameraOffset = _cameraTransform.position - _cameraTarget.position;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_unitService == null || _player == null) return;
+
+            Unit mainUnit = _unitService.MainUnit;
+            Rigidbody controlledBody = mainUnit != null ? mainUnit.Body : _player.GetComponent<Rigidbody>();
+            _player.SetControlledBody(controlledBody);
+
+            Transform target = mainUnit != null ? mainUnit.transform : _player.transform;
+            if (_cameraTransform == null || target == null) return;
+
+            if (_cameraTarget != target)
+            {
+                _cameraTarget = target;
+                _cameraOffset = _cameraTransform.position - target.position;
+                _cameraFollowVelocity = Vector3.zero;
+            }
+
+            Vector3 desiredPosition = target.position + _cameraOffset;
+            _cameraTransform.position = Vector3.SmoothDamp(
+                _cameraTransform.position, desiredPosition, ref _cameraFollowVelocity, 0.18f);
         }
 
         private void ComposeTargeting() => _unitTargeting.Compose(_gameLoop, _entities);
