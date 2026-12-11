@@ -9,8 +9,10 @@ using Game.Enemies;
 using Game.Events;
 using Game.Expiriance;
 using Game.Player;
+using Game.Save;
 using Game.Shop;
 using Game.UI.DamageNumber;
+using Game.UI.GameOverUIController;
 using Game.UI.HealthBar;
 using Game.UI.LevelUIController;
 using Game.UI.ShopUIController;
@@ -61,6 +63,7 @@ namespace Game.Bootstrap
         [SerializeField] private ShopUIController _shopUI;
         [SerializeField] private DamageNumberUIManager _damageNumbers;
         [SerializeField] private LevelUIController _levelUI;
+        [SerializeField] private GameOverUIController _gameOverUI;
 
         [Header("Проггрессия")]
         [SerializeField] private int _startLevel = 1;
@@ -81,14 +84,25 @@ namespace Game.Bootstrap
             ComposeEnemies();
             ComposeExpService();
             _levelUI.Compose(_events);
+            _gameOverUI.Compose(_events, _wallet, _upgrades, _expService);
+            _expService.PublishCurrentState();
             ComposeBuffs();
             ComposeBlood();
+
+             _events.Subscribe<GameOverEvent>(OnGameOver);
+        }
+
+        private void OnGameOver(GameOverEvent e)
+        {
+            // ЖЕСТКО ВЫКЛЮЧАЕМ ВСЕ ЛИШНИЕ UI, ЧТОБЫ ОНИ НЕ МЕШАЛИ
+            if (_shopUI != null) _shopUI.gameObject.SetActive(false);
+            if (_levelUI != null) _levelUI.gameObject.SetActive(false);
+            if (_damageNumbers != null) _damageNumbers.gameObject.SetActive(false);
         }
 
         private void ComposeExpService()
         {
-            _expService = new ExpirianceService(_events);
-
+            _expService = new ExpirianceService(_events, SaveService.GetLevel(), SaveService.GetExp());
             _events.Subscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
         }
 
@@ -99,10 +113,17 @@ namespace Game.Bootstrap
 
         private void ComposeEconomy()
         {
+            int savedMoney = SaveService.GetMoney();
+            int currentLevel = SaveService.GetLevel();
+
+
             _wallet = new Wallet(_events, _startMoney);
             _upgrades = new PlayerUpgrades();
             _shopService = new ShopService(_wallet, _events);
             _rewardService = new MoneyRewardService(_events, _wallet);
+
+            _upgrades.LoadBonuses(SaveService.GetDmgBonus(), SaveService.GetFireRateBonus());
+            _upgrades.ApplyLevel(currentLevel);
 
             _shopService.Register(new ShopItem(1, "Солдат", 100, 80,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
             _shopService.Register(new ShopItem(2, "Урон +10%", 60, 50,  new DamageUpgrade(_upgrades, 0.1f)));
@@ -117,7 +138,7 @@ namespace Game.Bootstrap
         {
             var hitHandler = new UnitWeaponHitHandler(_entities, _events, _upgrades);
 
-            _unitService.Compose(_events, _entities.Units, _player.Movement, hitHandler, _upgrades, new HealthBarFactory(), _cameras);
+            _unitService.Compose(_events, _entities.Units, _player.Movement, hitHandler, _upgrades, new HealthBarFactory(_events), _cameras);
             _unitService.Spawn(_player.transform.position);
         }
 
@@ -125,7 +146,7 @@ namespace Game.Bootstrap
 
         private void ComposeEnemies()
         {
-            _enemyService.Compose(_events, _gameLoop, _entities, _cameras, new HealthBarFactory());
+            _enemyService.Compose(_events, _gameLoop, _entities, _cameras, new HealthBarFactory(_events));
             _enemyService.StartSpawning();
         }
 
@@ -171,6 +192,7 @@ namespace Game.Bootstrap
              _decalPool = null;
 
              _events?.Unsubscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
+              _events?.Unsubscribe<GameOverEvent>(OnGameOver);
              _expService.Dispose();
         }
     }

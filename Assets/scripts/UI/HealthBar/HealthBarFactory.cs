@@ -1,6 +1,7 @@
 using Game.Core.Combat;
 using Game.Core.Entities;
 using UnityEngine;
+using Game.Core.Events;
 
 namespace Game.UI.HealthBar
 {
@@ -11,6 +12,11 @@ namespace Game.UI.HealthBar
     /// </summary>
     public sealed class HealthBarFactory : IHealthBarFactory
     {
+        private readonly IEventBus _events;
+        public HealthBarFactory(IEventBus events)
+        {
+            _events = events;
+        }
         public HealthBarView Create(GameObject prefab, Transform target, Health health, ICameraProvider cameras)
         {
             if (prefab == null || target == null || health == null) return null;
@@ -23,7 +29,7 @@ namespace Game.UI.HealthBar
                 return null;
             }
 
-            view.Attach(target, health, cameras);
+            view.Attach(target, health, cameras, _events);
             return view;
         }
     }

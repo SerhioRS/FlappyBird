@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: PlayerConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.PlayerConfig
   <MoveSpeed>k__BackingField: 3
-  <MaxUnits>k__BackingField: 27
+  <MaxUnits>k__BackingField: 16

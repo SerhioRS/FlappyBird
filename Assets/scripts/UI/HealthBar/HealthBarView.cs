@@ -3,6 +3,8 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Game.Core.Events; 
+using Game.Events; 
 
 namespace Game.UI.HealthBar
 {
@@ -30,27 +32,50 @@ namespace Game.UI.HealthBar
 
         private bool _isDamaged;
 
+         private IEventBus _events;
+
         [SerializeField, Min(0f)] private float _hideAfterSeconds = 3f;  
         private float _hideAt = float.MaxValue;
 
         /// <summary>
         /// Привязывает полоску к здоровью и к трансформу его владельца.
         /// </summary>
-        public void Attach(Transform target, Health health, ICameraProvider cameras)
+        public void Attach(Transform target, Health health, ICameraProvider cameras,  IEventBus events)
         {
             if(_health != null) _health.Changed -= OnHealthChanged;
 
             _health = health;
             _cameras = cameras;
             _target = target;
+             _events = events;
 
             if(_health != null)
             {
                 _health.Changed += OnHealthChanged;
             }
 
+            if (_container != null)
+            {
+                _container.pickingMode = PickingMode.Ignore;
+            }
+
+             if(_events != null)
+            {
+                _events.Subscribe<GameOverEvent>(OnGameOver); // <--- ПОДПИСЫВАЕМСЯ
+            }
+
             CacheElements();
             Refresh(health);
+        }
+
+         private void OnGameOver(GameOverEvent e)
+        {
+            // Полностью скрываем документ
+            if (_document != null && _document.rootVisualElement != null)
+            {
+               SetVisible(false);
+            }
+            _isDamaged = false; // Останавливаем логику обновления
         }
 
         private void OnHealthChanged(Health health) => Refresh(health);
@@ -98,7 +123,7 @@ namespace Game.UI.HealthBar
 
             VisualElement root = _document.rootVisualElement;
             if (root == null) return;
-
+             root.pickingMode = PickingMode.Ignore; 
             _container = root.Q<VisualElement>(className: ContainerClassName);
             _fill = root.Q<VisualElement>(className: FillClassName);
 

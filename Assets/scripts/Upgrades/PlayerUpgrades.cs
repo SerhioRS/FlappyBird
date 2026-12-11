@@ -13,6 +13,9 @@ namespace Game.Upgrades
         public float FireRateMultiplier => 0.001f + _shopFireRateBonus + _levelFireRateBonus;
         public float HealthMultiplier => 1f + _levelHealthBonus;
 
+        public float ShopDamageBonus => _shopDamageBonus;
+        public float ShopFireRateBonus => _shopFireRateBonus;
+
         public void AddDamage(float amount) => _shopDamageBonus += amount;
         public void AddFireRate(float amount) => _shopFireRateBonus += amount;
 
@@ -21,6 +24,12 @@ namespace Game.Upgrades
             _levelDamageBonus = (level - 1) * 0.10f;
             _levelHealthBonus = (level - 1) * 0.15f;
             _levelFireRateBonus = (level - 1) * 0.002f;
+        }
+
+        public void LoadBonuses(float dmg, float fireRate)
+        {
+            _shopDamageBonus = dmg;
+            _shopFireRateBonus = fireRate;
         }
     }
 }

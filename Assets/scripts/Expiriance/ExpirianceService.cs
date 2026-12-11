@@ -17,9 +17,16 @@ namespace Game.Expiriance
 
         public float ExpToNextLevl => _baseExpRequired * Mathf.Pow(_expMultiplier, Currentlevel -1);
 
-        public ExpirianceService(IEventBus events)
+       public ExpirianceService(IEventBus events, int startLevel = 1, float startExp = 0f)
         {
             _events = events;
+            Currentlevel = startLevel;
+            CurrentExp = startExp;
+        }
+
+        public void PublishCurrentState()
+        {
+            _events.Publish(new ExpChangedEvent(CurrentExp, ExpToNextLevl, Currentlevel));
         }
 
         public void AddExp(float amount)

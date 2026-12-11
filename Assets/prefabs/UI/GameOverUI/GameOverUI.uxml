@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/prefabs/UI/GameOverUI/GameOverUIStyle.uss?fileID=7433441132597879392&amp;guid=70b2ebee00cc21b498021da0d28c0385&amp;type=3#GameOverUIStyle"/>
+    <ui:VisualElement name="root" class="game-over-root" style="display: none;">
+        <ui:VisualElement class="game-over-panel">
+            <ui:Label text="ВЫ ПРОИГРАЛИ" name="Label" class="game-over-title"/>
+            <ui:Label text="Ваши юниты уничтожены, но прогресс сохранен." class="game-over-desc"/>
+            <ui:Button text="НАЧАТЬ ЗАНОВО" name="restart-button" class="restart-button"/>
+            <ui:Button text="СБРОСИТЬ ПРОГРЕСС" name="reset-button" class="reset-button"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

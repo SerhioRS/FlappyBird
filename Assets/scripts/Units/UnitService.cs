@@ -130,6 +130,11 @@ namespace Game.Units
             _registry.Remove(unit);
             _pool.Release(unit);
             Changed?.Invoke();
+
+             if (_units.Count == 0 && _events != null)
+            {
+                _events.Publish(new GameOverEvent());
+            }
         }
 
         public void RemoveRange(int count)

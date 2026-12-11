@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/prefabs/UI/GameOverUI/GameOverUIStyle.uss?fileID=7433441132597879392&amp;guid=70b2ebee00cc21b498021da0d28c0385&amp;type=3#GameOverUIStyle"/>
+</ui:UXML>

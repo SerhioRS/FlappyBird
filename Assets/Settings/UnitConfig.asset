@@ -15,6 +15,6 @@ MonoBehaviour:
   <HitPoints>k__BackingField: 10
   <UnitRadius>k__BackingField: 0.3
   <SearchRadius>k__BackingField: 0.6
-  <PlacementAttempts>k__BackingField: 16
-  <FindEnemyRadius>k__BackingField: 5
-  <MaxSearchRadius>k__BackingField: 0.8
+  <PlacementAttempts>k__BackingField: 26
+  <FindEnemyRadius>k__BackingField: 7
+  <MaxSearchRadius>k__BackingField: 1.5

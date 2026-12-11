@@ -32,6 +32,7 @@ namespace Game.UI.ShopUIController
         private Label _statDamage;
         private Label _statFireRate;
         private Label _statUnits;
+        private bool _isGameOver = false;
 
         // Метод Compose для вашего GameBootstrap
         public void Compose(IEventBus events, ShopService shop, Wallet wallet, PlayerUpgrades upgrades, UnitService unitService)
@@ -67,12 +68,34 @@ namespace Game.UI.ShopUIController
             // Подписки на события
             _events.Subscribe<MoneyChangedEvent>(OnMoneyChanged);
             _events.Subscribe<ShopItemPurchasedEvent>(OnItemPurchased);
+            _events.Subscribe<GameOverEvent>(OnGameOver);
+        }
+
+        private void OnGameOver(GameOverEvent e)
+        {
+            _isGameOver = true;
+            // 1. Закрываем панель магазина, если она была открыта
+            if (_shopPanel != null)
+            {
+                _shopPanel.style.display = DisplayStyle.None;
+            }
+            
+            // 2. Прячем кнопку открытия магазина, чтобы игрок не мог его открыть
+            if (_openBtn != null)
+            {
+                _openBtn.style.display = DisplayStyle.None;
+            }
+
+            // 3. Отписываемся от всех событий (игра закончена)
+            _events?.Unsubscribe<MoneyChangedEvent>(OnMoneyChanged);
+            _events?.Unsubscribe<ShopItemPurchasedEvent>(OnItemPurchased);
         }
 
         private void OnDisable()
         {
             _events?.Unsubscribe<MoneyChangedEvent>(OnMoneyChanged);
             _events?.Unsubscribe<ShopItemPurchasedEvent>(OnItemPurchased);
+            _events?.Unsubscribe<GameOverEvent>(OnGameOver);
         }
 
         private void OnMoneyChanged(MoneyChangedEvent e)
