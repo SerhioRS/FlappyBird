@@ -26,7 +26,7 @@ namespace Game.Weapons
         private readonly EntityRegistry<Enemy> _enemies;
         private readonly EntityRegistry<BuffPickup> _buffs;
 
-        // Шина событий (для отправки сигналов UI и эффектов крови)
+        // Шина событий (для отправки сигналов UI и эффектов)
         private readonly IEventBus _events;
 
         // Ссылка на прокачку игрока (чтобы учитывать множитель урона)
@@ -69,33 +69,38 @@ namespace Game.Weapons
 
             // 3. ПРОВЕРКА НА ВРАГА:
             // Урон, кровь и стаггер считаются только по живым врагам из реестра.
-            // Пол, декорации и прочие коллайдеры луч проходит насквозь.
-            if (!_enemies.TryGetOwner(target, out Enemy enemy) || !enemy.IsAlive) return false;
+            if (_enemies.TryGetOwner(target, out Enemy enemy) && enemy.IsAlive)
+            {
+                // 4. УСПЕШНОЕ ПОПАДАНИЕ ВО ВРАГА:
+                ResolveImpact(in hit, out Vector3 point, out Vector3 normal);
 
-            // 4. УСПЕШНОЕ ПОПАДАНИЕ ВО ВРАГА:
+                // Событие для визуальных эффектов (брызги крови). IsEnemy: true
+                _events.Publish(new EntityHitEvent(point, normal, true));
 
-            // Точная точка и нормаль теперь приходят прямо из RaycastHit —
-            // второй рейкаст из позиции пули больше не нужен.
-            ResolveImpact(in hit, out Vector3 point, out Vector3 normal);
+                // Итоговый урон с учетом всех прокачек
+                float actualDamage = hit.Damage * _upgrades.DamageMultiplier;
 
-            // Событие для визуальных эффектов (брызги крови, декали)
-            _events.Publish(new EntityHitEvent(point, normal));
+                // Наносим урон врагу (Health сам опубликует событие для чисел урона)
+                enemy.Health.TakeDamage(actualDamage);
 
-            // Итоговый урон с учетом всех прокачек
-            float actualDamage = hit.Damage * _upgrades.DamageMultiplier;
+                // ФИЗИЧЕСКИЙ ЭФФЕКТ: откидываем врага в сторону выстрела и вводим в стан.
+                enemy.ApplyStagger(hit.Direction, 12f);
 
-            // Наносим урон врагу (Health сам опубликует событие для чисел урона)
-            enemy.Health.TakeDamage(actualDamage);
+                return true; // Выстрел остановлен
+            }
 
-            // ФИЗИЧЕСКИЙ ЭФФЕКТ: откидываем врага в сторону выстрела и вводим в стан.
-            // Передаем hit.Direction (направление пули) и силу 12f.
-            enemy.ApplyStagger(hit.Direction, 12f);
-
-            return true;
+            // 5. ПОПАДАНИЕ В ОКРУЖЕНИЕ (Стены, пол, декорации):
+            // Если это не свой, не бонус и не враг — значит это препятствие.
+            ResolveImpact(in hit, out Vector3 impactPoint, out Vector3 impactNormal);
+            
+            // Публикуем событие с IsEnemy: false, чтобы сервис фидбека создал искры
+            _events.Publish(new EntityHitEvent(impactPoint, impactNormal, false));
+            
+            return true; // Останавливаем луч на стене
         }
 
         /// <summary>
-        /// Определяет точку и нормаль импакта для спавна партиклов и декалей крови.
+        /// Определяет точку и нормаль импакта для спавна партиклов и декалей.
         /// </summary>
         private static void ResolveImpact(in WeaponHit hit, out Vector3 point, out Vector3 normal)
         {

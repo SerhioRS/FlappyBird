@@ -46,28 +46,21 @@ namespace Game.Bootstrap
         [SerializeField] private UnitTargetingService _unitTargeting;
         [SerializeField] private UnitFollowService _unitFollowService;
 
-        [Header("Кровь")]
+        [Header("Визуал и Звук Оружия")]
+        [SerializeField] private Material _flashMaterial;
+        [SerializeField] private Material _bloodMaterial;
+        [SerializeField] private AudioClip _shootSound;
+        [SerializeField] private AudioClip _hitSound;
+        [SerializeField, Range(0f, 1f)] private float _shootVolume = 0.3f;
+        [SerializeField, Range(0f, 1f)] private float _hitVolume = 0.5f;
+
+        [Header("Кровь (Декали)")]
         [SerializeField] private BloodDecalSpawner _bloodDecalSpawner;
         [SerializeField] private BloodDecal _bloodDecalPrefab;
-
-        private EntityIndex _entities;
-        private IEventBus _events;
-        private ICameraProvider _cameras;
-        private Transform _cameraTransform;
-        private Transform _cameraTarget;
-        
-        // ВНИМАНИЕ: Старая переменная _cameraOffset удалена отсюда!
-        private Vector3 _cameraFollowVelocity;
-        private PrefabPool<BloodDecal> _decalPool;
 
         [Header("Экономика")]
         [SerializeField] private Transform _unitSpawnPoint;
         [SerializeField] private int _startMoney = 0;
-
-        private Wallet _wallet;
-        private PlayerUpgrades _upgrades;
-        private ShopService _shopService;
-        private MoneyRewardService _rewardService;
 
         [Header("UI")]
         [SerializeField] private ShopUIController _shopUI;
@@ -78,7 +71,22 @@ namespace Game.Bootstrap
         [Header("Проггрессия")]
         [SerializeField] private int _startLevel = 1;
 
+        private EntityIndex _entities;
+        private IEventBus _events;
+        private ICameraProvider _cameras;
+        private Transform _cameraTransform;
+        private Transform _cameraTarget;
+        
+        private Vector3 _cameraFollowVelocity;
+        private PrefabPool<BloodDecal> _decalPool;
+
+        private Wallet _wallet;
+        private PlayerUpgrades _upgrades;
+        private ShopService _shopService;
+        private MoneyRewardService _rewardService;
         private ExpirianceService _expService;
+        
+        private CombatFeedbackService _feedbackService;
 
         private void Awake()
         {
@@ -90,6 +98,11 @@ namespace Game.Bootstrap
 
             ComposePlayer(); Debug.Log("1 Player");
             ComposeEconomy(); Debug.Log("2 Economy");
+            
+            // Создаем сервис визуала и звука (он подпишется на события)
+            _feedbackService = new CombatFeedbackService(
+                _events, transform, _flashMaterial, _bloodMaterial, _shootSound, _hitSound, _shootVolume, _hitVolume);
+
             ComposeUnits();  Debug.Log("3 Units");
             _damageNumbers.Compose(_events, _cameras); Debug.Log("4 DamageUI");
             ComposeTargeting();  Debug.Log("5 Targeting");
@@ -108,7 +121,6 @@ namespace Game.Bootstrap
 
         private void OnGameOver(GameOverEvent e)
         {
-            // ЖЕСТКО ВЫКЛЮЧАЕМ ВСЕ ЛИШНИЕ UI, ЧТОБЫ ОНИ НЕ МЕШАЛИ
             if (_shopUI != null) _shopUI.gameObject.SetActive(false);
             if (_levelUI != null) _levelUI.gameObject.SetActive(false);
             if (_damageNumbers != null) _damageNumbers.gameObject.SetActive(false);
@@ -143,7 +155,6 @@ namespace Game.Bootstrap
             bool isNewGame = !PlayerPrefs.HasKey("Save_Money");
             int actualMoney = isNewGame ? _startMoney : savedMoney;
 
-
             _wallet = new Wallet(_events, actualMoney);
             _upgrades = new PlayerUpgrades();
             _shopService = new ShopService(_wallet, _events);
@@ -165,6 +176,7 @@ namespace Game.Bootstrap
         {
             var hitHandler = new UnitWeaponHitHandler(_entities, _events, _upgrades);
 
+            // Передаем _events в UnitService, чтобы он прокинул его дальше в оружие
             _unitService.Compose(_events, _entities.Units, hitHandler, _upgrades, new HealthBarFactory(_events), _cameras);
             Unit mainUnit = _unitService.Spawn(_player.transform.position);
             if (mainUnit != null)
@@ -174,13 +186,12 @@ namespace Game.Bootstrap
             }
         }
 
-         private void LateUpdate()
+        private void LateUpdate()
         {
             if (_unitService == null || _player == null) return;
 
             Unit mainUnit = _unitService.MainUnit;
             
-            // Если лидер есть, управляем его телом. Если умер — управляем пустышкой Player
             if (mainUnit != null)
             {
                 _player.SetControlledBody(mainUnit.Body);
@@ -193,13 +204,10 @@ namespace Game.Bootstrap
             Transform target = mainUnit != null ? mainUnit.transform : _player.transform;
             if (_cameraTransform == null || target == null) return;
 
-            // Плавно двигаем камеру к игроку + смещение
             Vector3 desiredPosition = target.position + _cameraOffset;
             
             _cameraTransform.position = Vector3.SmoothDamp(
                 _cameraTransform.position, desiredPosition, ref _cameraFollowVelocity, _cameraSmoothTime);
-
-            // УБРАЛИ LookAt. Теперь камера сохраняет тот поворот, который ты задал ей в редакторе!
         }
 
         private void ComposeTargeting() => _unitTargeting.Compose(_gameLoop, _entities);
@@ -250,6 +258,7 @@ namespace Game.Bootstrap
             _entities?.Clear();
 
             _decalPool = null;
+            _feedbackService?.Dispose(); // Обязательно чистим подписки сервиса
 
             _events?.Unsubscribe<EnemyDiedEvent>(OnEnemyDiedForExp);
             _events?.Unsubscribe<GameOverEvent>(OnGameOver);

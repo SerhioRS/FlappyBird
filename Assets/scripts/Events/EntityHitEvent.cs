@@ -6,11 +6,13 @@ namespace Game.Events
     {
         public readonly Vector3 Point;
         public readonly Vector3 Normal;
+        public readonly bool IsEnemy;
 
-        public EntityHitEvent(Vector3 point, Vector3 noraml)
+        public EntityHitEvent(Vector3 point, Vector3 normal, bool isEnemy)
         {
             Point = point;
-            Normal = noraml;
+            Normal = normal;
+            IsEnemy = isEnemy;
         }
     }
 }
