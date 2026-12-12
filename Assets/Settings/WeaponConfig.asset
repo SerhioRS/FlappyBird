@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07981de2c3495494abe32e02f25a8aab, type: 3}
   m_Name: WeaponConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.WeaponConfig
-  <Interval>k__BackingField: 1.3
-  <Damage>k__BackingField: 12
+  <Interval>k__BackingField: 1.6
+  <Damage>k__BackingField: 130
   <Range>k__BackingField: 14.1

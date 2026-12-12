@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DifficultyConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.DiffficultyConfig
   DamageIncrementPerLevel: 0.1
-  SpeedIncrementPerLevel: 0.3
+  SpeedIncrementPerLevel: 0.07
   SpawnRateIncrementPerLevel: 0.1
-  HealthIncreasePerLevel: 0.6
-  RewardIncreasePerLevel: 0.2
+  HealthIncreasePerLevel: 0.3
+  RewardIncreasePerLevel: 2

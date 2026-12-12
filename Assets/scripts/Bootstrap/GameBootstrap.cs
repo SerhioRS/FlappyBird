@@ -16,7 +16,7 @@ using Game.UI.DamageNumber;
 using Game.UI.GameOverUIController;
 using Game.UI.HealthBar;
 using Game.UI.LevelUIController;
-using Game.UI.MiniMap;
+using Game.UI.Minimap;
 using Game.UI.ShopUIController;
 using Game.Units;
 using Game.Upgrades;
@@ -179,6 +179,7 @@ namespace Game.Bootstrap
         /// Большинство ссылок на компоненты обязательны. Например, без <c>_minimap</c> выполнение прервётся
         /// до подключения следования, опыта, бонусов и обработки конца игры.
         /// </remarks>
+        /// 
         private void Awake()
         {
             // Создаём один комплект зависимостей на сцену. Издатель и подписчики должны получить именно
@@ -308,16 +309,16 @@ namespace Game.Bootstrap
 
             // Аргументы цен идут в порядке BasePrice, startPrice. Первая реальная цена берётся из
             // сохранения или из второго числа, а не из BasePrice. Id входит в ключ сохранения.
-            _shopService.Register(new ShopItem(1, "Солдат", 100, 80,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
-            _shopService.Register(new ShopItem(2, "Урон +10%", 60, 50,  new DamageUpgrade(_upgrades, 0.1f)));
+            _shopService.Register(new ShopItem(1, "Солдат", 25, 25,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
+            _shopService.Register(new ShopItem(2, "Урон +10%", 10, 10,  new DamageUpgrade(_upgrades, 0.1f)));
             // Надпись товара и его эффект задаются отдельно: в расчёт попадает именно прибавка 0.0004, а не
             // процент из текста карточки.
-            _shopService.Register(new ShopItem(3, "Скорострельность +15%", 180, 190, new FirerateUpgrade(_upgrades, 0.0004f)));
+            _shopService.Register(new ShopItem(3, "Скорострельность +10%", 50, 50, new FirerateUpgrade(_upgrades, 0.1f)));
             // Шанс увеличивается на 5 процентных пунктов, а множитель критического урона — на 0.25. Это
             // разные параметры, не общий процентный множитель.
-            _shopService.Register(new ShopItem(4, "Шанс крита +5%", 150, 100, new CritChanceUpgrade(_upgrades, 0.05f)));
+            _shopService.Register(new ShopItem(4, "Шанс крита +1%", 5, 5, new CritChanceUpgrade(_upgrades, 0.01f)));
             
-            _shopService.Register(new ShopItem(5, "Крит. урон +25%", 200, 150, new CritDamageUpgrade(_upgrades, 0.25f)));
+            _shopService.Register(new ShopItem(5, "Крит. урон +25%", 15, 15, new CritDamageUpgrade(_upgrades, 0.25f)));
 
             // Список товаров должен быть заполнен заранее: Compose сразу создаёт карточки. Первый боец
             // появится только в ComposeUnits.

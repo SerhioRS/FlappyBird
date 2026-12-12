@@ -17,3 +17,5 @@ MonoBehaviour:
   <ContactDamage>k__BackingField: 6
   <TargetOffsetX>k__BackingField: 3
   <PlayerFindRadius>k__BackingField: 30
+  <BaseMoneyReward>k__BackingField: 600
+  <BaseExpReward>k__BackingField: 15

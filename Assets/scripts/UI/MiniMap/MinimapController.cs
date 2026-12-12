@@ -3,8 +3,9 @@ using Game.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Game.UI.MiniMap
+namespace Game.UI.Minimap
 {
+
     /// <summary>
     /// Показывает отряд и противников относительно текущего лидера. Контроллер с заданным интервалом
     /// запрашивает перерисовку, а вложенный элемент UI Toolkit строит точки по данным реестров.
@@ -30,7 +31,7 @@ namespace Game.UI.MiniMap
         /// <summary>Именованный элемент <c>minimap-container</c>, определяющий доступное место в документе.</summary>
         private VisualElement _minimapContainer;
         /// <summary>
-        /// Элемент, рисующий точки за один проход без отдельных объектов сцены для каждого маркера.
+        /// Элемент, рисующий точки за один проход без ьотделных объектов сцены для каждого маркера.
         /// </summary>
         private MinimapDrawer _drawer;
 
