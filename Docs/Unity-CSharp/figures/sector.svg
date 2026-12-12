@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="384" viewBox="0 0 820 384" role="img" aria-labelledby="title explanation">
+<title id="title">Сектор обзора</title>
+<desc id="explanation">Маяк справа на 36,87 градуса и расстоянии 5 попадает в сектор шириной 90 градусов. Сектор не учитывает препятствия.</desc>
+<rect x="0" y="0" width="820" height="384" rx="0" fill="#f6f9fc"/>
+<path d="M 226 329 L 421.16 133.84 L 414.67 127.56 L 407.98 121.49 L 401.09 115.65 L 394.02 110.03 L 386.76 104.65 L 379.34 99.51 L 371.75 94.62 L 364 89.98 L 356.11 85.59 L 348.07 81.46 L 339.91 77.6 L 331.62 74.01 L 323.22 70.69 L 314.72 67.65 L 306.12 64.88 L 297.43 62.4 L 288.67 60.21 L 279.84 58.3 L 270.96 56.69 L 262.03 55.36 L 253.05 54.33 L 244.05 53.59 L 235.03 53.15 L 226 53 L 216.97 53.15 L 207.95 53.59 L 198.95 54.33 L 189.97 55.36 L 181.04 56.69 L 172.16 58.3 L 163.33 60.21 L 154.57 62.4 L 145.88 64.88 L 137.28 67.65 L 128.78 70.69 L 120.38 74.01 L 112.09 77.6 L 103.93 81.46 L 95.89 85.59 L 88 89.98 L 80.25 94.62 L 72.66 99.51 L 65.24 104.65 L 57.98 110.03 L 50.91 115.65 L 44.02 121.49 L 37.33 127.56 L 30.84 133.84 Z" fill="#d9f3ea" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 421.16 133.84 L 414.67 127.56 L 407.98 121.49 L 401.09 115.65 L 394.02 110.03 L 386.76 104.65 L 379.34 99.51 L 371.75 94.62 L 364 89.98 L 356.11 85.59 L 348.07 81.46 L 339.91 77.6 L 331.62 74.01 L 323.22 70.69 L 314.72 67.65 L 306.12 64.88 L 297.43 62.4 L 288.67 60.21 L 279.84 58.3 L 270.96 56.69 L 262.03 55.36 L 253.05 54.33 L 244.05 53.59 L 235.03 53.15 L 226 53 L 216.97 53.15 L 207.95 53.59 L 198.95 54.33 L 189.97 55.36 L 181.04 56.69 L 172.16 58.3 L 163.33 60.21 L 154.57 62.4 L 145.88 64.88 L 137.28 67.65 L 128.78 70.69 L 120.38 74.01 L 112.09 77.6 L 103.93 81.46 L 95.89 85.59 L 88 89.98 L 80.25 94.62 L 72.66 99.51 L 65.24 104.65 L 57.98 110.03 L 50.91 115.65 L 44.02 121.49 L 37.33 127.56 L 30.84 133.84" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 226 329 L 421.16 133.84" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round"/>
+<path d="M 226 329 L 30.84 133.84" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round"/>
+<path d="M 226 329 L 226 25" fill="none" stroke="#152c40" stroke-width="2" stroke-linecap="round"/>
+<path d="M 231.28 33 L 226 22 L 220.72 33 Z" fill="#152c40" stroke="#152c40" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="212" y="36" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="end" fill="#152c40">+Z</text>
+<path d="M 226 329 L 362.2 147.4" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 361.19 159.14 L 364 145 L 351.21 151.66 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="364" cy="145" r="6" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<text x="371" y="137" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#1457b0">B</text>
+<circle cx="88" cy="283" r="6" stroke="#be4324" stroke-width="2" fill="#be4324"/>
+<text x="53" y="298" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#be4324">C</text>
+<path d="M 226 259 L 224.85 259.01 L 223.71 259.04 L 222.57 259.08 L 221.42 259.15 L 220.28 259.23 L 219.14 259.34 L 218 259.46 L 216.86 259.6 L 215.73 259.76 L 214.6 259.93 L 213.47 260.13 L 212.34 260.35 L 211.22 260.58 L 210.1 260.83 L 208.99 261.1 L 207.88 261.39 L 206.78 261.69 L 205.68 262.01 L 204.59 262.36 L 203.5 262.71 L 202.42 263.09 L 201.34 263.49 L 200.27 263.9 L 199.21 264.33 L 198.16 264.78 L 197.11 265.24 L 196.07 265.72 L 195.04 266.22 L 194.02 266.73 L 193 267.27 L 192 267.81 L 191 268.38 L 190.01 268.96 L 189.04 269.56 L 188.07 270.17 L 187.11 270.8 L 186.16 271.44 L 185.23 272.1 L 184.3 272.78 L 183.39 273.47 L 182.48 274.17 L 181.59 274.89 L 180.71 275.62 L 179.85 276.37 L 178.99 277.13 L 178.15 277.91 L 177.32 278.7 L 176.5 279.5" fill="none" stroke="#76399d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="162" y="252" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#76399d">45°</text>
+<circle cx="226" cy="329" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<text x="226" y="360" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#152c40">Робот</text>
+<text x="467" y="67" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">Полная ширина 90°</text>
+<text x="467" y="97" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">От оси до края — 45°.</text>
+<text x="467" y="121" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Порог cos 45° ≈ 0,707.</text>
+<text x="467" y="192" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">B · внутри</text>
+<text x="467" y="222" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">5 м, совпадение 0,8.</text>
+<text x="467" y="285" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#be4324">C · снаружи</text>
+<text x="467" y="315" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Объект ближе, но угол больше.</text>
+</svg>

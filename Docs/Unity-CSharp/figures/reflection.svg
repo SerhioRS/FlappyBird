@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="338" viewBox="0 0 820 338" role="img" aria-labelledby="title explanation">
+<title id="title">Скорость при касании плоскости</title>
+<desc id="explanation">Касательная часть движения не меняется. Нормальная часть при отражении меняет знак.</desc>
+<rect x="0" y="0" width="820" height="338" rx="0" fill="#f6f9fc"/>
+<rect x="30" y="264" width="408" height="43" rx="0" fill="#e2eaf2"/>
+<path d="M 30 264 L 438 264" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 231 264 L 231 26" fill="none" stroke="#152c40" stroke-width="2" stroke-linecap="round"/>
+<path d="M 236.28 34 L 231 23 L 225.72 34 Z" fill="#152c40" stroke="#152c40" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="241" y="40" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#152c40">n</text>
+<path d="M 81 64 L 229.2 261.6" fill="none" stroke="#be4324" stroke-width="4" stroke-linecap="round"/>
+<path d="M 219.19 257.86 L 231 264 L 228.41 250.94 Z" fill="#be4324" stroke="#be4324" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 231 264 L 379.2 66.4" fill="none" stroke="#00766a" stroke-width="4" stroke-linecap="round"/>
+<path d="M 378.41 77.06 L 381 64 L 369.19 70.14 Z" fill="#00766a" stroke="#00766a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 381 264 L 381 64" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M 81 64 L 81 264" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 6"/>
+<path d="M 231 264 L 378 264" fill="none" stroke="#1457b0" stroke-width="5" stroke-linecap="round"/>
+<path d="M 368 270.24 L 381 264 L 368 257.76 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="49" y="58" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#be4324">v</text>
+<text x="392" y="59" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#00766a">r</text>
+<text x="306" y="292" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#1457b0">+3</text>
+<text x="391" y="174" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#00766a">+4</text>
+<text x="44" y="174" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#be4324">−4</text>
+<text x="469" y="58" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#be4324">До контакта</text>
+<text x="469" y="88" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Вправо 3, вниз 4.</text>
+<text x="469" y="151" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">При скольжении</text>
+<text x="469" y="181" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Вправо 3, по нормали 0.</text>
+<text x="469" y="244" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">После отражения</text>
+<text x="469" y="274" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Вправо 3, вверх 4.</text>
+</svg>

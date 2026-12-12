@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="380" viewBox="0 0 820 380" role="img" aria-labelledby="title explanation">
+<title id="title">Мировой и локальный отступ камеры</title>
+<desc id="explanation">Камера позади робота. При правом повороте на 90 градусов постоянное мировое смещение не меняется, а локальное поворачивается влево вместе с базисом.</desc>
+<rect x="0" y="0" width="820" height="380" rx="0" fill="#f6f9fc"/>
+<rect x="254" y="96" width="46" height="46" rx="5" fill="#dfedff"/>
+<path d="M 277 119 L 366 119" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 358 124.28 L 369 119 L 358 113.72 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="277" cy="119" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<text x="219" y="51" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#152c40">Робот смотрит вдоль +X</text>
+<path d="M 277 119 L 84 119" fill="none" stroke="#00766a" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 277 119 L 277 312" fill="none" stroke="#be4324" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 277 312 L 270.69 311.9 L 264.38 311.59 L 258.08 311.07 L 251.81 310.35 L 245.56 309.42 L 239.35 308.29 L 233.17 306.96 L 227.05 305.42 L 220.98 303.69 L 214.96 301.76 L 209.02 299.63 L 203.14 297.31 L 197.35 294.8 L 191.64 292.1 L 186.02 289.21 L 180.5 286.14 L 175.08 282.9 L 169.77 279.47 L 164.58 275.88 L 159.51 272.12 L 154.56 268.19 L 149.75 264.11 L 145.07 259.86 L 140.53 255.47 L 136.14 250.93 L 131.89 246.25 L 127.81 241.44 L 123.88 236.49 L 120.12 231.42 L 116.53 226.23 L 113.1 220.92 L 109.86 215.5 L 106.79 209.98 L 103.9 204.36 L 101.2 198.65 L 98.69 192.86 L 96.37 186.98 L 94.24 181.04 L 92.31 175.02 L 90.58 168.95 L 89.04 162.83 L 87.71 156.65 L 86.58 150.44 L 85.65 144.19 L 84.93 137.92 L 84.41 131.62 L 84.1 125.31 L 84 119" fill="none" stroke="#465d70" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 89.04 127.62 L 84 119 L 80.43 128.32 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="84" cy="119" r="6" stroke="#00766a" stroke-width="3" fill="#f6f9fc"/>
+<circle cx="277" cy="312" r="6" stroke="#be4324" stroke-width="3" fill="#f6f9fc"/>
+<text x="31" y="97" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#00766a">Позади</text>
+<text x="301" y="318" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#be4324">В мире</text>
+<text x="423" y="61" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#be4324">Мир: отступ по −Z</text>
+<text x="423" y="91" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Камера останется на той же</text>
+<text x="423" y="115" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">стороне карты. Курс не важен.</text>
+<text x="423" y="193" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">Курс: за спиной</text>
+<text x="423" y="223" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">После поворота робота камера</text>
+<text x="423" y="247" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">перейдёт в сторону −X.</text>
+<text x="423" y="325" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Высота в обоих случаях — 5 м.</text>
+</svg>

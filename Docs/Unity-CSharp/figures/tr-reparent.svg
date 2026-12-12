@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="347" viewBox="0 0 820 347" role="img" aria-labelledby="title explanation">
+<title id="title">Смена родителя при SetParent</title>
+<desc id="explanation">Начальное положение груза совпадает с Socket. Параметр true оставляет груз на месте. При false сохранённый локальный ноль переносит его в Dock.</desc>
+<rect x="0" y="0" width="820" height="347" rx="0" fill="#f6f9fc"/>
+<text x="204" y="34" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#00766a">SetParent(dock, true)</text>
+<path d="M 63 87 L 63 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 116 87 L 116 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 169 87 L 169 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 222 87 L 222 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 275 87 L 275 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 63 246 L 275 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 63 193 L 275 193" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 63 140 L 275 140" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 63 87 L 275 87" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 63 246 L 275 87" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 63 246 L 125 246" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 117 251.28 L 128 246 L 117 240.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 275 87 L 213 87" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 221 81.72 L 210 87 L 221 92.28 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 265 95 L 83 231" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<circle cx="63" cy="246" r="5" stroke="#465d70" stroke-width="2" fill="#465d70"/>
+<circle cx="275" cy="87" r="5" stroke="#465d70" stroke-width="2" fill="#465d70"/>
+<rect x="50" y="233" width="26" height="26" rx="4" fill="#00766a"/>
+<path d="M 56 246 L 70 246" fill="none" stroke="#f6f9fc" stroke-width="2" stroke-linecap="round"/>
+<path d="M 67 248.88 L 73 246 L 67 243.12 Z" fill="#f6f9fc" stroke="#f6f9fc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="29" y="283" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">Socket</text>
+<text x="262" y="67" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">Dock</text>
+<text x="153" y="227" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#00766a">(4; 1; 3)</text>
+<text x="204" y="321" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#152c40">Груз остаётся в мире</text>
+<text x="609" y="34" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#1457b0">SetParent(dock, false)</text>
+<path d="M 468 87 L 468 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 521 87 L 521 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 574 87 L 574 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 627 87 L 627 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 680 87 L 680 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 468 246 L 680 246" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 468 193 L 680 193" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 468 140 L 680 140" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 468 87 L 680 87" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 468 246 L 680 87" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 468 246 L 530 246" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 522 251.28 L 533 246 L 522 240.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 680 87 L 618 87" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 626 81.72 L 615 87 L 626 92.28 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 475 240 L 663.59 99.79" fill="none" stroke="#1457b0" stroke-width="3" stroke-linecap="round"/>
+<path d="M 660.32 108.8 L 666 98 L 654.02 100.33 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="468" cy="246" r="5" stroke="#465d70" stroke-width="2" fill="#465d70"/>
+<circle cx="680" cy="87" r="5" stroke="#465d70" stroke-width="2" fill="#465d70"/>
+<rect x="667" y="74" width="26" height="26" rx="4" fill="#1457b0"/>
+<path d="M 687 87 L 673 87" fill="none" stroke="#f6f9fc" stroke-width="2" stroke-linecap="round"/>
+<path d="M 676 84.12 L 670 87 L 676 89.88 Z" fill="#f6f9fc" stroke="#f6f9fc" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="434" y="283" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">Socket</text>
+<text x="667" y="67" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">Dock</text>
+<text x="558" y="227" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#1457b0">(8; 1; 6)</text>
+<text x="609" y="321" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#152c40">Груз совпадает с Dock</text>
+<path d="M 412 22 L 412 325" fill="none" stroke="#cddbe7" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

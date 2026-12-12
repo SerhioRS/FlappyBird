@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="378" viewBox="0 0 820 378" role="img" aria-labelledby="title explanation">
+<title id="title">Тангенс и котангенс как длины</title>
+<desc id="explanation">Луч из O пересекает касательную x = 1 на высоте tg и касательную y = 1 на расстоянии ctg от вертикальной оси.</desc>
+<rect x="0" y="0" width="820" height="378" rx="0" fill="#f6f9fc"/>
+<path d="M 30 326 L 451 326" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 443 331.28 L 454 326 L 443 320.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 56 348 L 56 29" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 61.28 37 L 56 26 L 50.72 37 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="447" y="315" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#465d70">x</text>
+<text x="68" y="38" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">y</text>
+<path d="M 268 326 L 267.89 319.06 L 267.55 312.13 L 266.98 305.22 L 266.19 298.33 L 265.17 291.47 L 263.93 284.64 L 262.46 277.86 L 260.78 271.13 L 258.87 264.46 L 256.75 257.85 L 254.41 251.32 L 251.86 244.87 L 249.1 238.51 L 246.14 232.23 L 242.97 226.06 L 239.6 220 L 236.03 214.05 L 232.27 208.22 L 228.32 202.51 L 224.19 196.94 L 219.88 191.51 L 215.39 186.22 L 210.73 181.08 L 205.91 176.09 L 200.92 171.27 L 195.78 166.61 L 190.49 162.12 L 185.06 157.81 L 179.49 153.68 L 173.78 149.73 L 167.95 145.97 L 162 142.4 L 155.94 139.03 L 149.77 135.86 L 143.49 132.9 L 137.13 130.14 L 130.68 127.59 L 124.15 125.25 L 117.54 123.13 L 110.87 121.22 L 104.14 119.54 L 97.36 118.07 L 90.53 116.83 L 83.67 115.81 L 76.78 115.02 L 69.87 114.45 L 62.94 114.11 L 56 114" fill="none" stroke="#cddbe7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 268 326 L 268 52" fill="none" stroke="#1457b0" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 56 114 L 420 114" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 268 326 L 268 167" fill="none" stroke="#1457b0" stroke-width="6" stroke-linecap="round"/>
+<path d="M 56 114 L 338.67 114" fill="none" stroke="#00766a" stroke-width="6" stroke-linecap="round"/>
+<path d="M 56 326 L 413.6 57.8" fill="none" stroke="#152c40" stroke-width="3" stroke-linecap="round"/>
+<path d="M 410.37 66.82 L 416 56 L 404.03 58.38 Z" fill="#152c40" stroke="#152c40" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="268" cy="167" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="338.67" cy="114" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="225.6" cy="198.8" r="4" stroke="#be4324" stroke-width="2" fill="#be4324"/>
+<path d="M 123 326 L 122.99 325.1 L 122.98 324.2 L 122.95 323.31 L 122.9 322.41 L 122.85 321.51 L 122.78 320.62 L 122.71 319.72 L 122.62 318.83 L 122.51 317.94 L 122.4 317.04 L 122.27 316.16 L 122.13 315.27 L 121.99 314.38 L 121.82 313.5 L 121.65 312.62 L 121.46 311.74 L 121.27 310.86 L 121.06 309.99 L 120.84 309.12 L 120.61 308.25 L 120.36 307.39 L 120.11 306.52 L 119.84 305.67 L 119.56 304.81 L 119.27 303.96 L 118.97 303.12 L 118.66 302.27 L 118.33 301.44 L 118 300.6 L 117.65 299.77 L 117.3 298.95 L 116.93 298.13 L 116.55 297.32 L 116.16 296.51 L 115.76 295.7 L 115.35 294.9 L 114.92 294.11 L 114.49 293.32 L 114.05 292.54 L 113.6 291.77 L 113.13 291 L 112.66 290.24 L 112.17 289.48 L 111.68 288.73 L 111.17 287.99 L 110.66 287.25 L 110.13 286.52 L 109.6 285.8" fill="none" stroke="#76399d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="138" y="304" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#76399d">α</text>
+<text x="28" y="351" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#152c40">O</text>
+<text x="14" y="121" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#00766a">1</text>
+<text x="268" y="354" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#1457b0">1</text>
+<text x="187" y="101" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#00766a">ctg α</text>
+<text x="282" y="240" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">tg α</text>
+<text x="113" y="159" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">r = 1</text>
+<text x="475" y="55" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#152c40">Один угол, две шкалы</text>
+<text x="475" y="114" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">При x = 1</text>
+<text x="475" y="144" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">считываем высоту:</text>
+<text x="475" y="168" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">tg α = 3 / 4 = 0,75</text>
+<text x="475" y="241" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">При y = 1</text>
+<text x="475" y="271" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">считываем расстояние по x:</text>
+<text x="475" y="295" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">ctg α = 4 / 3 ≈ 1,33</text>
+</svg>

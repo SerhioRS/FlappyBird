@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="318" viewBox="0 0 820 318" role="img" aria-labelledby="title explanation">
+<title id="title">Расстояние от точки до отрезка</title>
+<desc id="explanation">При проекции внутрь берём основание перпендикуляра. Если основание вне отрезка, ближайшим будет один из двух концов.</desc>
+<rect x="0" y="0" width="820" height="318" rx="0" fill="#f6f9fc"/>
+<text x="209" y="41" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#152c40">Основание внутри</text>
+<path d="M 52 220 L 377 220" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M 52 220 L 278 220" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 202 81 L 202 220" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M 188 220 L 188 206 L 202 206" fill="none" stroke="#465d70" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 202 81 L 202 220" fill="none" stroke="#00766a" stroke-width="4" stroke-linecap="round"/>
+<circle cx="202" cy="81" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="52" cy="220" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="278" cy="220" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="202" cy="220" r="5" stroke="#00766a" stroke-width="2" fill="#00766a"/>
+<text x="178" y="85" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#152c40">P</text>
+<text x="52" y="248" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#152c40">A</text>
+<text x="278" y="248" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#152c40">B</text>
+<text x="202" y="248" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#00766a">Q</text>
+<text x="212" y="289" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#00766a">Q на отрезке</text>
+<text x="610" y="41" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#152c40">Основание снаружи</text>
+<path d="M 453 220 L 778 220" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M 453 220 L 679 220" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 756 81 L 756 220" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5"/>
+<path d="M 742 220 L 742 206 L 756 206" fill="none" stroke="#465d70" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 756 81 L 679 220" fill="none" stroke="#00766a" stroke-width="4" stroke-linecap="round"/>
+<circle cx="756" cy="81" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="453" cy="220" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="679" cy="220" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<circle cx="679" cy="220" r="5" stroke="#00766a" stroke-width="2" fill="#00766a"/>
+<text x="732" y="85" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#152c40">P</text>
+<text x="453" y="248" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#152c40">A</text>
+<text x="679" y="248" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#152c40">B</text>
+<text x="613" y="289" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#00766a">Q совпадает с B</text>
+<path d="M 410 20 L 410 298" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round"/>
+</svg>

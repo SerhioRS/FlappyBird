@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="392" viewBox="0 0 820 392" role="img" aria-labelledby="title explanation">
+<title id="title">Четыре прямоугольных треугольника оставляют квадрат</title>
+<desc id="explanation">Из общей площади 49 вычитаются четыре треугольника по 6 каждый. Центральный квадрат имеет площадь 25 и сторону 5.</desc>
+<rect x="0" y="0" width="820" height="392" rx="0" fill="#f6f9fc"/>
+<rect x="65" y="54" width="280" height="280" rx="0" fill="#d9f3ea"/>
+<path d="M 65 54 L 345 54 L 345 334 L 65 334 Z" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 225 54 L 345 214 L 185 334 L 65 174 Z" fill="#dfedff" stroke="#1457b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="225" cy="54" r="4" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<circle cx="345" cy="214" r="4" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<circle cx="185" cy="334" r="4" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<circle cx="65" cy="174" r="4" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<text x="145" y="40" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#00766a">a = 4</text>
+<text x="285" y="40" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#00766a">b = 3</text>
+<text x="125" y="363" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#00766a">b = 3</text>
+<text x="265" y="363" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#00766a">a = 4</text>
+<text x="46" y="120" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#00766a">b</text>
+<text x="46" y="260" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#00766a">a</text>
+<text x="364" y="140" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#00766a">a</text>
+<text x="364" y="280" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#00766a">b</text>
+<text x="118.33" y="102" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#00766a">6</text>
+<text x="305" y="115.33" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#00766a">6</text>
+<text x="291.67" y="302" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#00766a">6</text>
+<text x="105" y="288.67" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#00766a">6</text>
+<text x="205" y="202" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#1457b0">c² = 25</text>
+<path d="M 209 66 L 221 82 L 237 70" fill="none" stroke="#1457b0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="411" y="61" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#152c40">Большой квадрат</text>
+<text x="411" y="91" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Сторона 4 + 3 = 7.</text>
+<text x="411" y="115" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Площадь 7 · 7 = 49.</text>
+<text x="411" y="178" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">Четыре треугольника</text>
+<text x="411" y="208" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Площадь каждого: 4 · 3 / 2 = 6.</text>
+<text x="411" y="232" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Все вместе занимают 24.</text>
+<text x="411" y="298" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">Остаток — квадрат</text>
+<text x="411" y="328" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Площадь 49 − 24 = 25.</text>
+<text x="411" y="352" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Сторона — гипотенуза c = 5.</text>
+</svg>

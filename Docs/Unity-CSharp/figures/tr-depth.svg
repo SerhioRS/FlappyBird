@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="356" viewBox="0 0 820 356" role="img" aria-labelledby="title explanation">
+<title id="title">Один пиксель и две глубины</title>
+<desc id="explanation">Вид сверху на камеру с направлением +Z. Две точки с глубинами 10 и 20 метров проецируются в один пиксель. Отсчёт глубины идёт вдоль оси камеры.</desc>
+<rect x="0" y="0" width="820" height="356" rx="0" fill="#f6f9fc"/>
+<path d="M 36 272 L 776 272" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 768 277.28 L 779 272 L 768 266.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 65 297 L 65 25" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 70.28 33 L 65 22 L 59.72 33 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="772" y="261" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#465d70">+Z</text>
+<text x="77" y="34" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">+X</text>
+<path d="M 99 251 L 99 293" fill="none" stroke="#76399d" stroke-width="3" stroke-linecap="round"/>
+<path d="M 65 272 L 687.21 23.11" fill="none" stroke="#152c40" stroke-width="2" stroke-linecap="round"/>
+<path d="M 681.75 30.99 L 690 22 L 677.83 21.18 Z" fill="#152c40" stroke="#152c40" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="65" cy="272" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<path d="M 315 172 L 315 272" fill="none" stroke="#1457b0" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<circle cx="315" cy="172" r="6" stroke="#1457b0" stroke-width="3" fill="#f6f9fc"/>
+<text x="315" y="299" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#1457b0">10 м</text>
+<text x="332" y="192" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">A</text>
+<path d="M 565 72 L 565 272" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<circle cx="565" cy="72" r="6" stroke="#00766a" stroke-width="3" fill="#f6f9fc"/>
+<text x="565" y="299" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#00766a">20 м</text>
+<text x="582" y="92" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">B</text>
+<text x="124" y="163" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#152c40">Один луч</text>
+<text x="145" y="220" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70"></text>
+<text x="108" y="309" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#76399d">Near</text>
+<text x="417" y="338" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#465d70">Глубина — проекция на +Z камеры, а не расстояние по наклонной.</text>
+</svg>

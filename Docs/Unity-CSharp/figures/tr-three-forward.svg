@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="384" viewBox="0 0 820 384" role="img" aria-labelledby="title explanation">
+<title id="title">Три значения слова вперёд</title>
+<desc id="explanation">Мировая Z направлена вверх на плане. Z родителя направлена вправо. Z ребёнка направлена вниз. Все движения начинаются в одной исходной точке.</desc>
+<rect x="0" y="0" width="820" height="384" rx="0" fill="#f6f9fc"/>
+<path d="M 58 37 L 58 354" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 26 76 L 358 76" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 177 37 L 177 354" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 26 195 L 358 195" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 296 37 L 296 354" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 26 314 L 358 314" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 177 195 L 177 79" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 182.28 87 L 177 76 L 171.72 87 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 177 195 L 293 195" fill="none" stroke="#00766a" stroke-width="4" stroke-linecap="round"/>
+<path d="M 285 200.28 L 296 195 L 285 189.72 Z" fill="#00766a" stroke="#00766a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 177 195 L 177 311" fill="none" stroke="#be4324" stroke-width="4" stroke-linecap="round"/>
+<path d="M 171.72 303 L 177 314 L 182.28 303 Z" fill="#be4324" stroke="#be4324" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="177" cy="195" r="6" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<text x="177" y="60" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#1457b0">(4; 4)</text>
+<text x="304" y="201" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#00766a">(5; 3)</text>
+<text x="177" y="347" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#be4324">(4; 2)</text>
+<text x="106" y="201" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#152c40">(4; 3)</text>
+<text x="407" y="46" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">World · мир</text>
+<text x="407" y="76" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Плюс один по мировой Z.</text>
+<text x="407" y="100" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Ориентация узлов не важна.</text>
+<text x="407" y="165" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">Parent · родитель</text>
+<text x="407" y="195" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Плюс один к localPosition.z.</text>
+<text x="407" y="219" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">По локальной Z родителя.</text>
+<text x="407" y="284" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#be4324">Self · сам объект</text>
+<text x="407" y="314" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Translate вдоль своего носа.</text>
+<text x="407" y="338" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Повороты двух узлов сложились.</text>
+</svg>

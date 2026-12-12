@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="365" viewBox="0 0 820 365" role="img" aria-labelledby="title explanation">
+<title id="title">Одна точка — два угла</title>
+<desc id="explanation">Положения одинаковы. Геометрический угол измеряется от X, курс Unity от Z.</desc>
+<rect x="0" y="0" width="820" height="365" rx="0" fill="#f6f9fc"/>
+<text x="205" y="36" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#152c40">От +X к +Z</text>
+<path d="M 39 294 L 380 294" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 372 299.28 L 383 294 L 372 288.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 58 306 L 58 64" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 63.28 72 L 58 61 L 52.72 72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="376" y="283" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#465d70">+X</text>
+<text x="70" y="73" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">+Z</text>
+<path d="M 208 294 L 208 94" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 58 94 L 208 94" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 58 294 L 206.2 96.4" fill="none" stroke="#152c40" stroke-width="3" stroke-linecap="round"/>
+<path d="M 205.41 107.06 L 208 94 L 196.19 100.14 Z" fill="#152c40" stroke="#152c40" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 134 294 L 133.99 292.53 L 133.94 291.06 L 133.87 289.6 L 133.77 288.13 L 133.65 286.67 L 133.49 285.21 L 133.31 283.75 L 133.09 282.3 L 132.85 280.85 L 132.59 279.41 L 132.29 277.97 L 131.97 276.54 L 131.62 275.11 L 131.24 273.69 L 130.83 272.28 L 130.4 270.88 L 129.94 269.49 L 129.45 268.1 L 128.94 266.73 L 128.4 265.36 L 127.83 264.01 L 127.24 262.66 L 126.62 261.33 L 125.98 260.01 L 125.31 258.7 L 124.61 257.41 L 123.89 256.13 L 123.15 254.87 L 122.38 253.61 L 121.59 252.38 L 120.77 251.16 L 119.93 249.95 L 119.07 248.76 L 118.19 247.59 L 117.28 246.44 L 116.35 245.3 L 115.4 244.19 L 114.42 243.09 L 113.43 242.01 L 112.42 240.94 L 111.38 239.9 L 110.33 238.88 L 109.25 237.88 L 108.16 236.9 L 107.05 235.94 L 105.91 235.01 L 104.77 234.09 L 103.6 233.2" fill="none" stroke="#00766a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 113.29 235.61 L 103.6 233.2 L 107.78 242.27 Z" fill="#00766a" stroke="#00766a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="208" cy="94" r="4" stroke="#00766a" stroke-width="2" fill="#00766a"/>
+<text x="220" y="99" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#00766a">(3; 4)</text>
+<text x="133" y="318" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#465d70">3</text>
+<text x="35" y="201" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#465d70">4</text>
+<text x="142" y="268" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#00766a">53,13°</text>
+<text x="205" y="346" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#00766a">Atan2(z, x)</text>
+<text x="607" y="36" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#152c40">Курс: от +Z к +X</text>
+<path d="M 441 294 L 782 294" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 774 299.28 L 785 294 L 774 288.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 460 306 L 460 64" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 465.28 72 L 460 61 L 454.72 72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="778" y="283" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#465d70">+X</text>
+<text x="472" y="73" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">+Z</text>
+<path d="M 610 294 L 610 94" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 460 94 L 610 94" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"/>
+<path d="M 460 294 L 608.2 96.4" fill="none" stroke="#152c40" stroke-width="3" stroke-linecap="round"/>
+<path d="M 607.41 107.06 L 610 94 L 598.19 100.14 Z" fill="#152c40" stroke="#152c40" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 460 218 L 461.02 218.01 L 462.04 218.03 L 463.06 218.06 L 464.07 218.11 L 465.09 218.17 L 466.11 218.25 L 467.12 218.33 L 468.14 218.44 L 469.15 218.55 L 470.16 218.68 L 471.17 218.82 L 472.17 218.98 L 473.18 219.15 L 474.18 219.33 L 475.18 219.53 L 476.18 219.74 L 477.17 219.97 L 478.16 220.2 L 479.15 220.45 L 480.13 220.72 L 481.11 220.99 L 482.09 221.28 L 483.06 221.58 L 484.03 221.9 L 485 222.23 L 485.96 222.57 L 486.91 222.92 L 487.86 223.29 L 488.81 223.67 L 489.75 224.06 L 490.68 224.47 L 491.61 224.89 L 492.54 225.32 L 493.45 225.76 L 494.37 226.21 L 495.27 226.68 L 496.17 227.16 L 497.06 227.65 L 497.95 228.15 L 498.83 228.67 L 499.7 229.19 L 500.57 229.73 L 501.43 230.28 L 502.28 230.84 L 503.12 231.42 L 503.95 232 L 504.78 232.59 L 505.6 233.2" fill="none" stroke="#1457b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 495.75 231.59 L 505.6 233.2 L 500.7 224.5 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="610" cy="94" r="4" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<text x="622" y="99" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#1457b0">(3; 4)</text>
+<text x="535" y="318" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#465d70">3</text>
+<text x="437" y="201" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#465d70">4</text>
+<text x="479" y="164" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#1457b0">36,87°</text>
+<text x="607" y="346" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#1457b0">Atan2(x, z)</text>
+<path d="M 410 22 L 410 343" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round"/>
+</svg>
