@@ -1,66 +1,80 @@
 # Архитектура игрового кода
 
-Рефакторинг привёл проект к сервисной архитектуре с единым принципом ответственности (SRP)
-и событийной связью между системами. Главное правило: **в рантайме никто не ищет компоненты**
-(`GetComponent`, `TryGetComponent`, `GetComponentInChildren`, `Camera.main` в апдейте, `Q<>` каждый кадр,
-`FindObjectsOfType`). Всё, что нужно, либо приходит из инспектора, либо берётся из реестров.
+Краткая карта исходников и история рефакторинга. В [корневом README](../../README.md)
+отдельно разобраны [игровые механики](../../README.md#gameplay), [реализация](../../README.md#implementation),
+[устройство Core](../../README.md#core) и [связь Core с остальными Game.*](../../README.md#bridge).
+
+Сервисы ведут реестры и получают зависимости при сборке сцены. Это сокращает поиск компонентов,
+но не исключает его: например, `Unit` и `Enemy` получают коллайдеры в `Awake`, а `UnitWeapon.Fire`
+проверяет `GetComponentInParent<Enemy>()` для локального эффекта уже после определения результата попадания.
 
 ## Слои
 
 ```
 Core/                 — инфраструктура без знания о геймплее
   Combat/             — Health (чистая логика), IDamageable
-  Entities/           — EntityRegistry<T>, EntityIndex, ICameraProvider/CameraProvider
+  Entities/           — EntityRegistry<T>, ICameraProvider/CameraProvider
   Events/             — EventBus + IEventBus
-  Loop/               — IGameLoop, GameLoop (единственный Update/FixedUpdate)
+  Loop/               — IGameLoop, GameLoop (рассылка кадровых и физических тиков)
   Motion/             — Facing (поворот), IMovementSpeedProvider
   Pooling/            — PrefabPool<T>
 
-Events/               — доменные события: UnitDiedEvent, EnemyDiedEvent, BuffCollectedEvent
+World/                — EntityIndex: специализация реестров Core для Unit, Enemy и BuffPickup
+Events/               — доменные события: гибель, попадания, предметы, экономика, прогресс, конец игры
+Configs/              — типы ScriptableObject для ассетов из Assets/Settings
 
-Units/                — Unit (представление), IUnitService, UnitService, UnitPlacement, UnitTargetingService
+Units/                — Unit (представление), IUnitService, UnitService, UnitPlacement, UnitTargetingService, UnitFollowService
 Enemies/              — Enemy (представление), EnemyService, EnemyChaseBehaviour
 Weapons/              — UnitWeapon (hitscan-луч), WeaponHit, IWeaponHitHandler + UnitWeaponHitHandler
 Buffs/                — BuffPickup (предмет), BuffService (спавн+реакция), IBuffEffect + эффекты
 Player/               — Player (сборка), PlayerMovement (движение), IPlayerInput + KeyboardPlayerInput
-UI/HealthBar/         — HealthBarView (UI), IHealthBarFactory + HealthBarFactory
-Blood/                — BloodDecalSpawner
+Economy/              — Wallet, MoneyRewardService
+Expiriance/           — IExpiriance, ExpirianceService (уровни и остаток опыта)
+Shop/, Upgrades/      — каталог, условия покупки, эффекты и общие характеристики отряда
+Save/                 — SaveService (PlayerPrefs)
+UI/                   — полоски HP, числа урона, магазин, шкала уровня, миникарта, экран поражения
+Blood/                — BloodDecalSpawner, BloodDecal
 Bootstrap/            — GameBootstrap (композиционный корень)
 ```
 
 ## Ключевые решения
 
-### 1. События вместо прямых вызовов
+### 1. События для уведомлений, прямые вызовы для команд
 Юнит и враг **не знают**, кто их создал и кто вернёт их в пул. Они публикуют
 `UnitDiedEvent` / `EnemyDiedEvent`, а сервисы на них подписываются.
 Бонус публикует `BuffCollectedEvent`, а `BuffService` решает, какой `IBuffEffect` применить.
+Если нужен ответ до продолжения операции, используется прямой вызов, например `Wallet.TrySpend`.
+См. [карту издателей и подписчиков](../../README.md#events).
 
 ### 2. Сервисы владеют жизненным циклом
-`UnitService`, `EnemyService`, `BuffService` — единственные точки создания и уничтожения своих сущностей.
-Спавн, пул, реестр и таймеры живут там, а не в компонентах сущностей.
+`UnitService`, `EnemyService` и `BuffService` выдают экземпляры, ведут реестры и возвращают объекты в пулы.
+Таймеры появления находятся в сервисах. Атака врага, срок жизни предмета и ожидание выстрела
+отсчитываются в соответствующих компонентах.
 
 ### 3. Реестры вместо поиска компонентов
 `EntityIndex` содержит `EntityRegistry<Unit>`, `EntityRegistry<Enemy>`, `EntityRegistry<BuffPickup>`.
 Коллайдер → владелец определяется через `TryGetOwner(gameObject)` (подъём по родителям, словарь).
-Поиск ближайшей цели — `FindNearest` по списку, без `Physics.OverlapSphere` каждый кадр.
+Для погони `EnemyChaseBehaviour` вызывает `FindNearest`. Для наведения бойцов
+`UnitTargetingService` делает собственный проход по списку врагов примерно раз в 0,1 с.
 
 ### 4. Игровой цикл как зависимость
-`IGameLoop` публикует `Updated` / `FixedUpdated`. Сервисы подписываются и не наследуют
-MonoBehaviour ради `Update`. `Time.deltaTime` читается только в `GameLoop` и в представлениях.
+`GameLoop` реализует `IGameLoop` и рассылает `Updated` / `FixedUpdated`. Сервисы сцены могут быть
+`MonoBehaviour`, но получать тики через подписку. У компонентов боя, предметов и UI есть собственные
+методы Unity и корутины. См. [порядок обновлений](../../README.md#ticks).
 
 ### 5. Композиционный корень
-`GameBootstrap` — единственное место, где создаются `EventBus`, `EntityIndex`, `CameraProvider`,
-эффекты и хит-хендлеры, и где сервисы получают зависимости через `Compose(...)` / `Dispose()`.
+`GameBootstrap` создаёт `EventBus`, `EntityIndex`, `CameraProvider` и общие модели сессии,
+передаёт их компонентам сцены через `Compose(...)` и конструкторам объектов C#. Сервисы сами
+настраивают выданные сущности. Подписки снимаются в `Dispose`, `OnDisable` или `OnDestroy`
+в зависимости от владельца.
 
-### 6. Стрельба без префабов (hitscan)
-Каждый выстрел `UnitWeapon` — это один `Physics.RaycastNonAlloc` из `_muzzle` вперёд
-на дистанцию `WeaponConfig.Range`, без инстанцирования, Rigidbody и пула снарядов.
-Попадания сортируются по дистанции и передаются в `IWeaponHitHandler` как `WeaponHit`
-(урон, направление, коллайдер, точка и нормаль из `RaycastHit`), пока выстрел не будет израсходован.
-Правила боя не изменились: свои юниты луч проходит насквозь, бонус заряжается,
-а урон, `EntityHitEvent` (кровь), числа урона и стаггер применяются только к живым врагам
-из `EntityRegistry<Enemy>`. Импакт использует точные точку и нормаль луча,
-поэтому дополнительный рейкаст из позиции пули больше не нужен.
+### 6. Стрельба без префаба снаряда (hitscan)
+`UnitWeapon` запрашивает пересечения через `Physics.RaycastNonAlloc` из `_muzzle` на дистанцию
+`WeaponConfig.Range`, сортирует заполненную часть буфера и передаёт результаты в `IWeaponHitHandler`.
+Свои бойцы пропускаются, бонус заряжается, живой противник получает урон, а прочее препятствие
+останавливает луч. `EntityHitEvent` публикуется и для противника, и для окружения; флаг `IsEnemy`
+различает эти ветки. Если нормаль исходного попадания почти нулевая, `ResolveImpact` делает
+дополнительный короткий запрос для визуального эффекта. [Все ветки обработки](../../README.md#targeting).
 
 ## Что изменилось по сравнению с исходным кодом
 
@@ -68,12 +82,12 @@ MonoBehaviour ради `Update`. `Time.deltaTime` читается только 
 |---|---|
 | `Controller` + `KeyboardPlayerInput` (дубль логики ввода) | только `IPlayerInput` → `KeyboardPlayerInput` |
 | `Player.FixedUpdate` сам двигал тело | `Player` собирает, `PlayerMovement` двигает |
-| `Unit` искал врагов через `Physics.OverlapSphere` каждый кадр | `UnitTargetingService` + реестр, один проход |
+| `Unit` искал врагов через `Physics.OverlapSphere` каждый кадр | `UnitTargetingService` + один проход по врагам на каждого бойца за интервал |
 | `Unit`/`Enemy` сами уменьшали HP и вызывали `Died` | `Health` (чистая логика) + события |
 | `Enemy` искал юнитов перебором детей игрока | `EnemyChaseBehaviour` + `EntityRegistry<Unit>` |
 | `Gun` наносил урон через `TryGetComponent<IDamageable>` | `IWeaponHitHandler` + реестры |
-| `Bullet` сам решал, кого бить, и сам спавнил кровь при любом коллайдере | `Bullet` только летит; правила — в хит-хендлере |
-| Пуля-префаб с Rigidbody, пулом и `OnTriggerEnter` на каждый выстрел | hitscan: `RaycastNonAlloc` без аллокаций, правила — в хит-хендлере |
+| `Bullet` сам решал, кого бить, и сам спавнил кровь при любом коллайдере | Правила — в `UnitWeaponHitHandler`, эффекты — в компонентах и подписчиках событий |
+| Пуля-префаб с Rigidbody, пулом и `OnTriggerEnter` на каждый выстрел | hitscan: `RaycastNonAlloc` с переиспользуемым буфером, без летящего объекта |
 | `HealthBarPositioner` делал `Q<>` каждый кадр и лез в `Camera.main` | `HealthBarView` кэширует элементы, камера из `ICameraProvider` |
 | `UnitService` держал пул и логику расстановки | `UnitPlacement` отдельно |
 | `EnemySpawner`/`BuffSpawner` дублировали пул+таймер | `EnemyService`/`BuffService` |
@@ -94,4 +108,8 @@ GUID-ы скриптов сохранены при переименования�
 сцена и префабы продолжают ссылаться на те же ассеты. Новые компоненты (`GameLoop`,
 `UnitTargetingService`) добавлены в сцену на объект `GameDi` и проброшены в бутстрап.
 `Bullet.cs` и `Bullet.prefab` удалены: ссылки на префаб пули убраны из префабов юнитов,
-оружию достаточно `_muzzle` и `WeaponConfig`.
+а `UnitWeapon` получает обработчик попаданий и улучшения через `Unit.Compose`.
+
+Наличие скрипта в проекте само по себе не означает, что он подключён. В частности, в сохранённой
+`SampleScene` не назначена обязательная ссылка `_minimap`. Перед запуском проверьте
+[привязки в Inspector](../../README.md#scene-checks).

@@ -12,62 +12,111 @@ using UnityEngine;
 namespace Game.Enemies
 {
     /// <summary>
-    /// Представление врага: здоровье, визуал, поворот и физические эффекты (стаггер).
-    /// Цели ищет поведение (EnemyChaseBehaviour), движение задаёт сервис.
-    /// Смерть объявляется через события.
+    /// Представление одного противника: здоровье, физическое тело, временное отбрасывание, периодическая
+    /// атака и экранная полоска. За выбор курса отвечает <see cref="EnemyChaseBehaviour"/>, за срок жизни в
+    /// мире — <see cref="EnemyService"/>.
     /// </summary>
+    /// <remarks>
+    /// Параметры сложности фиксируются при выдаче из пула. Корутина атаки и подписки действуют до отключения
+    /// экземпляра, а модель здоровья используется повторно.
+    /// </remarks>
     [RequireComponent(typeof(Rigidbody))]
     public sealed class Enemy : MonoBehaviour
     {
+        /// <summary>Базовые HP, скорость, урон, радиус захвата и награды префаба.</summary>
         [Header("Настройки")]
         [SerializeField] private EnemyConfig _config;
+
+        /// <summary>Тело, получающее команды движения и физический импульс при попадании.</summary>
         [SerializeField] private Rigidbody _body;
+
+        /// <summary>Шаблон UI для отдельной полоски здоровья этого врага.</summary>
         [SerializeField] private GameObject _healthBarPrefab;
+
+        /// <summary>Воспроизводит движение с поправкой на скорость и отключается на время отбрасывания.</summary>
         [SerializeField] private Animator _animator;
+
+        /// <summary>Максимальная дистанция атаки в единицах мира; также порог остановки преследования.</summary>
         [SerializeField, Min(0.1f)] private float _attackRange = 1.4f;
+
+        /// <summary>Число игровых секунд между проверками атаки, в том числе до первой проверки.</summary>
         [SerializeField, Min(0.05f)] private float _attackInterval = 1f;
 
+        /// <summary>Модель, которая сохраняется между выдачами и восстанавливается в <see cref="Compose"/>.</summary>
         private readonly Health _health = new();
+        /// <summary>Выполняет ограниченный поворот через <c>Rigidbody</c> по команде преследования.</summary>
         private Facing _facing;
 
+        /// <summary>Шина для наблюдения за пополнением отряда и сообщения о собственной гибели.</summary>
         private IEventBus _events;
+        /// <summary>Актуальный реестр бойцов, используемый при настройке столкновений и каждой атаке.</summary>
         private EntityRegistry<Unit> _units;
+        /// <summary>Провайдер для проекции привязанной к врагу полоски HP.</summary>
         private ICameraProvider _cameras;
         
+        /// <summary>Компонент, которому можно передать обновлённое состояние здоровья напрямую.</summary>
         private HealthBarView _healthBar;
+        /// <summary>Отдельный объект полоски для проверки повторной привязки и уничтожения при возврате.</summary>
         private GameObject _healthBarInstance;
 
+        /// <summary>Поправка к контактному урону уровня, с которым противник появился.</summary>
         private float _damageMultiplier = 1f;
+        /// <summary>Множитель движения и скорости анимации; интервал атаки задаётся отдельно.</summary>
         private float _speedMultiplier = 1f;
+        /// <summary>Общий коэффициент награды за этого врага до бонусов игрока.</summary>
         private float _rewardMultiplier = 1f;
 
-        // --- СОСТОЯНИЕ СТАГГЕРА (РЭГДОЛЛА) ---
+        /// <summary>
+        /// Пока флаг поднят, команды движения заменяются затуханием импульса в <see cref="SetVelocity"/>.
+        /// </summary>
         private bool _isStaggered = false;
+        /// <summary>Остаток времени отбрасывания, уменьшаемый при вызовах <see cref="SetVelocity"/>.</summary>
         private float _staggerTimer = 0f;
         
-        // Уменьшили время стана до 0.35 сек, чтобы не было ощущения "зависания"
+        /// <summary>Длительность одного отбрасывания в секундах физического времени.</summary>
         private readonly float _staggerDuration = 0.35f; 
+
+        /// <summary>Коллайдеры врага и активных дочерних объектов, сохранённые при первом запуске.</summary>
         private Collider[] _colliders;
+        /// <summary>Ссылка для явной остановки периодических атак перед новой выдачей или отключением.</summary>
         private Coroutine _attackCoroutine;
 
+        /// <summary>Модель, в которую обработчик попадания передаёт рассчитанный урон.</summary>
         public Health Health => _health;
+
+        /// <summary>Физическое тело текущего экземпляра противника.</summary>
         public Rigidbody Body => _body;
+
+        /// <summary>Базовые настройки префаба, не изменённые множителями этой выдачи.</summary>
         public EnemyConfig Config => _config;
+
+        /// <summary>Признак положительного остатка HP после инициализации модели.</summary>
         public bool IsAlive => _health.IsAlive;
+
+        /// <summary>Включительная граница для выбора жертвы и остановки движения к цели.</summary>
         public float AttackRange => _attackRange;
 
+        /// <summary>Кэширует тело и коллайдеры и один раз связывает поворот с физикой этого экземпляра.</summary>
         private void Awake()
         {
+            // Приоритет у ссылки с префаба. Поиск на текущем объекте нужен только для заполнения пропуска,
+            // а не при каждом физическом шаге.
             if (_body == null) _body = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>();
             _facing = new Facing(transform, body: _body);
             ConfigureBody();
         }
 
+        /// <summary>
+        /// Готовит тело к новой жизни, отменяет остаточное отбрасывание и возвращает анимацию. Здоровье
+        /// заполняется отдельно в <see cref="Compose"/>.
+        /// </summary>
         private void OnEnable()
         {
             ConfigureBody();
             if (_body == null) return;
+            // Объект из пула мог быть выключен в момент отбрасывания. Без сброса он начал бы следующую
+            // жизнь со старой скоростью или с выключенным аниматором.
             _body.linearVelocity = Vector3.zero;
             _body.angularVelocity = Vector3.zero;
             _isStaggered = false;
@@ -75,6 +124,10 @@ namespace Game.Enemies
             if (_animator != null) _animator.enabled = true;
         }
 
+        /// <summary>
+        /// Настраивает динамическое тело с гравитацией и непрерывным обнаружением столкновений. Оставляет
+        /// свободной ось Y для поворота.
+        /// </summary>
         private void ConfigureBody()
         {
             if (_body == null) return;
@@ -87,15 +140,30 @@ namespace Game.Enemies
             _body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
+        /// <summary>
+        /// Начинает новую игровую жизнь: запоминает коэффициенты, подключает реакции на состояние мира,
+        /// запускает проверки атаки и восстанавливает HP.
+        /// </summary>
+        /// <param name="events">Шина для уведомлений о появлении бойцов и смерти противника.</param>
+        /// <param name="cameras">Источник камеры для будущей привязки UI.</param>
+        /// <param name="units">Реестр бойцов именно этой сцены.</param>
+        /// <param name="hpMult">Множитель базового максимума здоровья.</param>
+        /// <param name="dmgMult">Множитель урона за одну успешную атаку.</param>
+        /// <param name="spdMult">Коэффициент движения и темпа анимации.</param>
+        /// <param name="rewardMult">Коэффициент монет и опыта при гибели.</param>
         public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units, 
                             float hpMult, float dmgMult, float spdMult, float rewardMult)
         {
+            // Модель здоровья не пересоздаётся вместе с жизнью врага. Её обработчики нужно снять перед
+            // повторной подпиской; подписка на шину снимается в OnDisable.
             Unsubscribe();
 
             _events = events;
             _cameras = cameras;
             _units = units;
 
+            // Эти значения не запрашиваются у EnemyService во время движения или расчёта награды. Они
+            // сохраняются до следующей выдачи этого объекта.
             _damageMultiplier = dmgMult;
             _speedMultiplier = spdMult;
             _rewardMultiplier = rewardMult; 
@@ -103,25 +171,37 @@ namespace Game.Enemies
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
+            // Учитываем две группы: уже существующих бойцов найдём в реестре, все более поздние пополнения
+            // сообщат о себе через UnitSpawnedEvent.
             _events?.Subscribe<UnitSpawnedEvent>(OnUnitSpawned);
 
             IgnoreCollisionsWithCurrentUnits();
+            // У одного экземпляра должна быть только одна корутина атаки. Она сначала дожидается интервала,
+            // поэтому ResetTo успевает установить здоровье до первой проверки.
             if (_attackCoroutine != null) StopCoroutine(_attackCoroutine);
             _attackCoroutine = StartCoroutine(AttackRoutine());
 
             _health.ResetTo(_config.HitPoints * hpMult);
 
+            // Изменение темпа Animator — визуальное отражение множителя движения, не управление частотой
+            // атак.
             if (_animator != null)
             {
                 _animator.speed = _speedMultiplier;
             }
         }
 
+        /// <summary>
+        /// Отключает физическое столкновение с только что появившимся бойцом, не ожидая его регистрации в
+        /// списке.
+        /// </summary>
+        /// <param name="spawned">Сообщение с прямой ссылкой на бойца, подготовившего свои коллайдеры.</param>
         private void OnUnitSpawned(UnitSpawnedEvent spawned)
         {
             if (spawned.Unit != null) IgnoreCollisionsWith(spawned.Unit);
         }
 
+        /// <summary>Перебирает уже зарегистрированный отряд один раз при настройке противника.</summary>
         private void IgnoreCollisionsWithCurrentUnits()
         {
             if (_units == null) return;
@@ -132,11 +212,15 @@ namespace Game.Enemies
             }
         }
 
+        /// <summary>Исключает физические контакты для каждой пары коллайдеров врага и указанного бойца.</summary>
+        /// <param name="unit">Боец с кэшированным набором собственных и дочерних коллайдеров.</param>
         private void IgnoreCollisionsWith(Unit unit)
         {
             Collider[] unitColliders = unit.Colliders;
             if (_colliders == null || unitColliders == null) return;
 
+            // Отключаем именно конкретные пары, а не все столкновения слоя. Контакты с поверхностью
+            // сохраняются, а выбор жертвы не требует OnCollisionEnter.
             for (int i = 0; i < _colliders.Length; i++)
             {
                 if (_colliders[i] == null) continue;
@@ -148,14 +232,27 @@ namespace Game.Enemies
             }
         }
 
+        /// <summary>
+        /// Через равные интервалы выбирает одного ближайшего живого бойца в пределах радиуса и передаёт ему
+        /// урон.
+        /// </summary>
+        /// <remarks>
+        /// Проверка независима от цели преследования и отбрасывания. При отсутствии кандидатов интервал
+        /// тратится, а не откладывается до входа в радиус.
+        /// </remarks>
+        /// <returns>Корутина Unity, ожидающая очередной интервал до отключения или явной остановки.</returns>
         private IEnumerator AttackRoutine()
         {
+            // Один объект ожидания используется весь срок жизни корутины. Длительность фиксируется при
+            // запуске и ограничена снизу 0,05 игровой секунды.
             var wait = new WaitForSeconds(Mathf.Max(0.05f, _attackInterval));
             while (true)
             {
                 yield return wait;
                 if (!IsAlive || _units == null) continue;
 
+                // Берём актуальный состав после ожидания: прежний лидер мог погибнуть, а другой боец —
+                // оказаться ближе. Сохранённую цель движения здесь не используем.
                 var units = _units.Items;
                 Unit target = null;
                 float nearestDistanceSqr = _attackRange * _attackRange;
@@ -164,6 +261,8 @@ namespace Game.Enemies
                     Unit candidate = units[i];
                     if (candidate == null || !candidate.IsAlive) continue;
 
+                    // Сравниваем квадраты расстояний с учётом высоты. Равенство проходит проверку, поэтому
+                    // на границе допустима атака, а при ничьей выбирается последний боец.
                     float distanceSqr = (candidate.transform.position - transform.position).sqrMagnitude;
                     if (distanceSqr > nearestDistanceSqr) continue;
 
@@ -171,38 +270,47 @@ namespace Game.Enemies
                     target = candidate;
                 }
 
+                // Списание происходит только после завершения обхода. Гибель бойца может синхронно изменить
+                // тот же реестр, из которого только что выбиралась цель.
                 if (target != null)
                     target.TakeDamage(_config.ContactDamage * _damageMultiplier);
             }
         }
 
         /// <summary>
-        /// Вызывается хит-хендлером при попадании пули.
-        /// Теперь принимает направление выстрела, чтобы откинуть врага по инерции пули.
+        /// Временно заменяет обычное движение отбрасыванием. Повторный вызов в этот период не добавляет
+        /// импульс и не продлевает таймер.
         /// </summary>
+        /// <param name="hitDirection">Направление принятого игрового попадания в координатах мира.</param>
+        /// <param name="force">Масштаб одноразового импульса физического тела.</param>
         public void ApplyStagger(Vector3 hitDirection, float force = 12f)
         {
-            if (_isStaggered) return; // Если уже в стане — игнорируем новый пинок
+            if (_isStaggered) return;
 
             _isStaggered = true;
             _staggerTimer = _staggerDuration;
             
+            // Отключается только аниматор. Корутина проверки атак продолжает работать, а возврат к обычному
+            // движению выполнит SetVelocity.
             if (_animator != null) _animator.enabled = false;
 
             _body.linearVelocity = Vector3.zero;
             _body.angularVelocity = Vector3.zero;
 
-            // Используем направление пули, а не просто "назад"
+            // Сначала нормируем исходное направление, затем убираем высоту. Для почти вертикального или
+            // нулевого вектора используем направление, обратное взгляду модели.
             Vector3 knockbackDir = hitDirection.normalized;
             knockbackDir.y = 0f; 
             
-            // Защита от нулевого вектора (на всякий случай)
             if (knockbackDir.sqrMagnitude < 0.01f) knockbackDir = -transform.forward;
 
-            // Толкаем (ForceMode.Impulse дает мгновенный толчок)
+            // Это разовое изменение движения. На последующих физических шагах импульс не повторяется, а
+            // скорость постепенно затухает.
             _body.AddForce(knockbackDir * force, ForceMode.Impulse);
         }
 
+        /// <summary>Переносит врага в точку появления и гасит движение, оставшееся от предыдущей выдачи.</summary>
+        /// <param name="position">Мировая позиция с уже применённым смещением спавнера.</param>
         public void MoveTo(Vector3 position)
         {
             if (_body != null)
@@ -217,26 +325,37 @@ namespace Game.Enemies
             }
         }
 
+        /// <summary>Делает один ограниченный шаг поворота к цели преследования.</summary>
+        /// <param name="worldPosition">Мировая позиция бойца; высоту отбрасывает <c>Facing</c>.</param>
         public void LookAt(Vector3 worldPosition) => _facing.RotateTowards(worldPosition);
 
+        /// <summary>Поворачивает противника на один шаг к исходному курсу 90° вокруг Y.</summary>
         public void ResetFacing() => _facing.SetYaw(90f);
 
         /// <summary>
-        /// Вызывается из EnemyChaseBehaviour каждый физический кадр, чтобы задать скорость.
-        /// Если враг в стаггере — мы игнорируем приказ и управляем им сами.
+        /// Принимает команду преследования на каждом физическом шаге. В обычном состоянии меняет скорость по
+        /// XZ, во время отбрасывания обрабатывает его таймер вместо команды.
         /// </summary>
+        /// <param name="velocity">
+        /// Желаемая скорость до учёта уровня противника. Компонента Y команды не применяется.
+        /// </param>
         public void SetVelocity(Vector3 velocity)
         {
             if (_isStaggered)
             {
+                // Таймер привязан к вызовам этого метода. Даже когда преследование запрашивает остановку,
+                // продолжаем отсчитывать шаги и гасить горизонтальную скорость.
                 _staggerTimer -= Time.fixedDeltaTime;
                 
-                // Плавное затухание скорости, чтобы враг скользил от пули
+                // После каждого шага остаётся 88% горизонтальной составляющей. Вертикальную скорость
+                // оставляем физическому движку.
                 Vector3 staggerVelocity = _body.linearVelocity;
                 staggerVelocity.x *= 0.88f;
                 staggerVelocity.z *= 0.88f;
                 _body.linearVelocity = staggerVelocity;
 
+                // На последнем шаге выравниваем модель и возвращаем анимацию. Новая команда преследования
+                // будет принята только при следующем вызове.
                 if (_staggerTimer <= 0f)
                 {
                     _isStaggered = false;
@@ -247,23 +366,34 @@ namespace Game.Enemies
                     _body.angularVelocity = Vector3.zero;
                 }
                 
-                return; // Не даем ИИ двигать его, пока действует стан
+                return;
             }
 
-            // Обычное движение
+            // Масштабируем команду только один раз, уже после выбора направления. Скорость падения или
+            // контакта с поверхностью не зависит от уровня врага.
             Vector3 currentVelocity = _body.linearVelocity;
             Vector3 planarVelocity = velocity * _speedMultiplier;
             _body.linearVelocity = new Vector3(planarVelocity.x, currentVelocity.y, planarVelocity.z);
         }
 
+        /// <summary>
+        /// Создаёт полоску на текущую жизнь противника, если она ещё не прикреплена и передана фабрика.
+        /// </summary>
+        /// <param name="factory">Фабрика, связывающая префаб UI, цель проекции, модель здоровья и камеру.</param>
         public void AttachHealthBar(IHealthBarFactory factory)
         {
             if (_healthBarInstance != null || factory == null) return;
 
+            // Фабрика может отклонить некорректный префаб. Сохраняем объект лишь при успешной привязке,
+            // чтобы повторная попытка оставалась возможной.
             _healthBar = factory.Create(_healthBarPrefab, transform, _health, _cameras);
             _healthBarInstance = _healthBar != null ? _healthBar.gameObject : null;
         }
 
+        /// <summary>
+        /// Запрашивает уничтожение отдельного объекта UI и очищает обе ссылки. Повторный вызов не создаёт
+        /// новых действий.
+        /// </summary>
         public void DetachHealthBar()
         {
             if (_healthBarInstance != null) Destroy(_healthBarInstance);
@@ -272,19 +402,36 @@ namespace Game.Enemies
             _healthBar = null;
         }
 
+        /// <summary>Обновляет уже привязанную полоску. Сама полоска также слушает изменения модели.</summary>
+        /// <param name="health">Состояние после сброса или изменения здоровья.</param>
         private void OnHealthChanged(Health health) => _healthBar?.Refresh(health);
 
+        /// <summary>
+        /// Рассчитывает награды с коэффициентом этой выдачи и отправляет их вместе со ссылкой на погибшего
+        /// противника.
+        /// </summary>
+        /// <param name="health">
+        /// Модель с нулевым остатком HP; награды не зависят от величины последнего удара.
+        /// </param>
         private void OnDied(Health health) 
         {
             int baseMoney = _config.BaseMoneyReward;
             float baseExp = _config.BaseExpReward; 
 
+            // Обе величины округляются независимо. Опыт дальше передаётся как float, а к деньгам отдельный
+            // сервис ещё применит множитель дохода игрока.
             int finalMoney = Mathf.RoundToInt(baseMoney * _rewardMultiplier);
             float finalExp = Mathf.RoundToInt(baseExp * _rewardMultiplier);
             
+            // Передаём готовые числа, потому что один из слушателей прямо во время этой публикации уберёт
+            // противника из реестра и вернёт его в пул.
             _events?.Publish(new EnemyDiedEvent(this, finalMoney, finalExp)); 
         }
 
+        /// <summary>
+        /// Завершает атаку, освобождает UI и снимает подписки на шину и локальную модель перед повторным
+        /// использованием.
+        /// </summary>
         private void OnDisable()
         {
             if (_attackCoroutine != null)
@@ -293,11 +440,16 @@ namespace Game.Enemies
                 _attackCoroutine = null;
             }
 
+            // Пул мог снять полоску ещё до SetActive(false). Повторный вызов безопасен и покрывает
+            // отключение объекта не через пул.
             DetachHealthBar();
             _events?.Unsubscribe<UnitSpawnedEvent>(OnUnitSpawned);
             Unsubscribe();
         }
 
+        /// <summary>
+        /// Снимает только локальные делегаты модели здоровья. Подписка на новых бойцов снимается отдельно.
+        /// </summary>
         private void Unsubscribe()
         {
             _health.Changed -= OnHealthChanged;
@@ -305,13 +457,16 @@ namespace Game.Enemies
             _health.Damaged -= OnDamaged;
         }
 
+        /// <summary>
+        /// Получает фактическую потерю HP, но сам не создаёт число урона: этим занимается
+        /// <c>UnitWeaponHitHandler</c> до вызова <c>TakeDamage</c>.
+        /// </summary>
+        /// <param name="health">Пострадавшая модель здоровья.</param>
+        /// <param name="amount">Реально списанные HP, которые могут быть меньше рассчитанного урона.</param>
         private void OnDamaged(Health health, float amount)
         {
-            // _events?.Publish(new DamageNumberEvent(
-            //     transform.position + Vector3.up * 1.2f, 
-            //     amount,               
-            //     isCritical: amount >= health.Max * 0.3f 
-            // ));
+            // Ещё одна публикация здесь создала бы дублирующую надпись. Признак критического попадания
+            // известен обработчику луча, а не модели Health.
         }
     }
 }

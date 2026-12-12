@@ -8,37 +8,64 @@ using UnityEngine.UIElements;
 namespace Game.UI.DamageNumber
 {
     /// <summary>
-    /// Плавающие числа урона. Каждое число — Label, который летит вверх,
-    /// у него уменьшается масштаб и плавно падает прозрачность.
-    /// Анимация ручная через Update: UI Toolkit не умеет keyframes.
+    /// Слушает сообщения об уроне и создаёт для каждого принятого сообщения временную надпись в UI Toolkit.
+    /// Точку в мире проецирует один раз, затем анимирует положение, размер и прозрачность уже в координатах
+    /// панели.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class DamageNumberUIManager : MonoBehaviour
     {
+        /// <summary>Общий USS-класс для абсолютного позиционирования и оформления чисел.</summary>
         private const string BaseClass = "damage-number";
+        /// <summary>Дополнительный USS-класс выделенного попадания.</summary>
         private const string CriticalClass = "damage-critical";
 
+        /// <summary>Полное время жизни надписи в игровых секундах.</summary>
         [SerializeField, Min(0.1f)] private float _duration = 0.9f;
+
+        /// <summary>Итоговый подъём по вертикали в координатах панели.</summary>
         [SerializeField, Min(0f)] private float _riseDistance = 90f;
+
+        /// <summary>Максимальный модуль случайного бокового отклонения за всё время показа.</summary>
         [SerializeField, Min(0f)] private float _driftRange = 45f;
+
+        /// <summary>Начальный масштаб обычного числа относительно его размера по стилю.</summary>
         [SerializeField, Min(0.1f)] private float _startScale = 1.8f;
+
+        /// <summary>Предел одновременно анимируемых надписей. Новые события сверх лимита пропускаются.</summary>
         [SerializeField, Min(1)] private int _maxActive = 64;
 
+        /// <summary>Корневой элемент документа, в который добавляются новые надписи.</summary>
         private VisualElement _root;
+        /// <summary>Камера, полученная один раз при подключении интерфейса.</summary>
         private Camera _camera;
+        /// <summary>Шина для подписки и последующей отписки от запросов на числа урона.</summary>
         private IEventBus _events;
 
+        /// <summary>Надписи, которым ещё нужно обновлять стили или которые пора убрать с панели.</summary>
         private readonly List<Active> _active = new();
 
+        /// <summary>
+        /// Состояние одной анимации в координатах панели. Не хранит ссылку на цель, которая за время показа
+        /// может уже вернуться в пул.
+        /// </summary>
         private sealed class Active
         {
+            /// <summary>Временная метка, которой назначаются стили и которую нужно удалить из дерева.</summary>
             public Label Element;
+            /// <summary>Проекция события на момент появления, без смещения от последующего движения камеры.</summary>
             public Vector2 StartPos;
+            /// <summary>Знаковое горизонтальное смещение, выбранное один раз на весь срок жизни.</summary>
             public float DriftX;
+            /// <summary>Накопленные игровые секунды с начала анимации.</summary>
             public float Elapsed;
+            /// <summary>Исходный масштаб с поправкой на критическое попадание.</summary>
             public float StartScale;
         }
 
+        /// <summary>Получает доступ к экранной панели и камере, затем подписывается на сообщения об уроне.</summary>
+        /// <param name="events">Шина, на которой публикуют данные бойцы и обработчик попаданий.</param>
+        /// <param name="cameras">Провайдер камеры для начальной проекции каждой надписи.</param>
         public void Compose(IEventBus events, ICameraProvider cameras)
         {
             _events = events;
@@ -48,12 +75,16 @@ namespace Game.UI.DamageNumber
             _events.Subscribe<DamageNumberEvent>(OnDamageNumber);
         }
 
+       /// <summary>
+       /// Прекращает приём событий и удаляет все активные метки, не дожидаясь истечения их индивидуальных
+       /// таймеров.
+       /// </summary>
        private void OnDisable()
         {
             _events?.Unsubscribe<DamageNumberEvent>(OnDamageNumber);
 
-            // Убираем всё, что было на экране, чтобы при повторном включении
-            // не висели «мёртвые» числа с прошлой сессии.
+            // Очищаем обе стороны: удаление записей из списка само по себе не исключило бы добавленные
+            // Label из визуального дерева UIDocument.
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 _active[i].Element?.RemoveFromHierarchy();
@@ -61,21 +92,30 @@ namespace Game.UI.DamageNumber
             _active.Clear();
         }
 
+        /// <summary>
+        /// Фильтрует событие по доступности панели, лимиту и глубине точки, создаёт текст и запоминает начало
+        /// его анимации.
+        /// </summary>
+        /// <param name="e">Мировая точка, число для округления и готовый признак выделения.</param>
         private void OnDamageNumber(DamageNumberEvent e)
         {
             if (_camera == null || _root == null || _root.panel == null) return;
-            if (_active.Count >= _maxActive) return;   // Защита от спама (шторма)
+            // При всплеске событий уже показанные надписи остаются до конца анимации. Ограничиваем только
+            // создание новых элементов, не обработку самого урона.
+            if (_active.Count >= _maxActive) return;
 
-            // Проверяем, находится ли точка спавна перед камерой
+            // Проверяем только знак глубины: координаты за боковыми границами экрана отдельно не
+            // отсекаются.
             Vector3 screen = _camera.WorldToScreenPoint(e.Position);
             if (screen.z <= 0f) return;
 
-            // Переводим мировые координаты в координаты UI-панели
+            // Переводим мировую точку сразу в систему координат нужной панели. Размер панели может не
+            // совпадать с разрешением игрового окна.
             Vector2 panelPos = RuntimePanelUtils.CameraTransformWorldToPanel(
                 _root.panel, e.Position, _camera);
 
-            // ФОРМАТИРОВАНИЕ: Округляем урон до целого числа. 
-            // Если крит — добавляем восклицательный знак.
+            // Округление относится только к надписи. Выделение определяется издателем сообщения: здесь не
+            // повторяются проверка критического попадания или расчёт урона.
             string amountText = e.IsCritical 
                 ? $"{Mathf.RoundToInt(e.Amount)}!" 
                 : $"{Mathf.RoundToInt(e.Amount)}";
@@ -83,7 +123,6 @@ namespace Game.UI.DamageNumber
             var label = new Label(amountText);
             label.AddToClassList(BaseClass);
             
-            // Если крит — добавляем USS-класс (в нем должны быть прописаны цвет и жирность)
             if (e.IsCritical) 
             {
                 label.AddToClassList(CriticalClass);
@@ -92,30 +131,38 @@ namespace Game.UI.DamageNumber
             label.style.left = panelPos.x;
             label.style.top = panelPos.y;
             
-            // Центрируем pivot в точку попадания
+            // Смещение в процентах от собственного размера центрирует и однозначное, и многозначное число
+            // без ожидания расчёта ширины текста.
             label.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
 
             _root.Add(label);
 
+            // Направление дрейфа выбирается один раз, поэтому метка движется плавно. Выделенное число
+            // начинает анимацию на 20% крупнее обычного.
             _active.Add(new Active
             {
                 Element = label,
                 StartPos = panelPos,
                 DriftX = Random.Range(-_driftRange, _driftRange),
                 Elapsed = 0f,
-                // Если крит — визуально делаем цифру больше (на 20%)
                 StartScale = _startScale * (e.IsCritical ? 1.2f : 1f)
             });
         }
 
         
 
+        /// <summary>
+        /// Продвигает анимации на время кадра и удаляет завершённые метки. Все кривые используют одну
+        /// относительную шкалу времени от 0 до 1.
+        /// </summary>
         private void Update()
         {
             if (_active.Count == 0) return;
 
             float dt = Time.deltaTime;
 
+            // Обход с конца позволяет удалить текущую запись без пропуска следующей. Удаляем и элемент из
+            // дерева UI, и его состояние из списка.
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 Active n = _active[i];
@@ -132,22 +179,25 @@ namespace Game.UI.DamageNumber
                 // Ease-out cubic: быстрый старт, плавное торможение
                 float eased = 1f - Mathf.Pow(1f - t, 3f);
 
-                // Подъём + горизонтальный дрейф
+                // В координатах панели положительная Y направлена вниз, поэтому подъём вычитаем. По
+                // горизонтали используем линейное время, по вертикали — замедление к концу.
                 float y = n.StartPos.y - eased * _riseDistance;
                 float x = n.StartPos.x + n.DriftX * t;
 
-                // Масштаб: большая вспышка → норма
-                float scaleT = Mathf.Clamp01(t * 4f);   // быстрый откат к 1f
+                // За первую четверть времени масштаб возвращается к единице и больше не меняется.
+                // Перемещение и прозрачность продолжают анимацию независимо.
+                float scaleT = Mathf.Clamp01(t * 4f);
                 float scale = Mathf.Lerp(n.StartScale, 1f, scaleT);
 
-                // Прозрачность: держим до 60%, потом гасим
+                // Первые 15% времени надпись проявляется, до 60% полностью видна, оставшиеся 40% плавно
+                // исчезает.
                 float alpha;
                 if (t < 0.15f)
-                    alpha = t / 0.15f;                  // fade-in 15% времени
+                    alpha = t / 0.15f;
                 else if (t < 0.6f)
-                    alpha = 1f;                          // полная видимость
+                    alpha = 1f;
                 else
-                    alpha = 1f - (t - 0.6f) / 0.4f;      // fade-out 40%
+                    alpha = 1f - (t - 0.6f) / 0.4f;
 
                 n.Element.style.left = x;
                 n.Element.style.top = y;
