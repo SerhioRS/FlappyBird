@@ -1,0 +1,14 @@
+/* --- МИНИКАРТА --- */
+.minimap-container {
+    position: absolute;
+    top: 30px;
+    left: 30px;
+    width: 200px;
+    height: 200px;
+    border-radius: 100px; /* Делает круглой */
+    border-width: 3px;
+    border-color: #00E5FF; /* Неоновый голубой */
+    background-color: rgba(10, 10, 15, 0.7);
+    overflow: hidden; /* Обрезает все, что вылезает за края круга */
+    pointer-events: none;
+}

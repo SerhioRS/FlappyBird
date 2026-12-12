@@ -16,6 +16,7 @@ using Game.UI.DamageNumber;
 using Game.UI.GameOverUIController;
 using Game.UI.HealthBar;
 using Game.UI.LevelUIController;
+using Game.UI.MiniMap;
 using Game.UI.ShopUIController;
 using Game.Units;
 using Game.Upgrades;
@@ -68,9 +69,8 @@ namespace Game.Bootstrap
         [SerializeField] private DamageNumberUIManager _damageNumbers;
         [SerializeField] private LevelUIController _levelUI;
         [SerializeField] private GameOverUIController _gameOverUI;
+        [SerializeField] private MinimapController _minimap;
 
-        [Header("Проггрессия")]
-        [SerializeField] private int _startLevel = 1;
 
         private EntityIndex _entities;
         private IEventBus _events;
@@ -110,6 +110,7 @@ namespace Game.Bootstrap
             _damageNumbers.Compose(_events, _cameras); Debug.Log("4 DamageUI");
             ComposeTargeting();  Debug.Log("5 Targeting");
             ComposeEnemies();  Debug.Log("7 Enemies");
+            _minimap.Compose(_entities, _cameras.Camera);
             ComposeFollow();   Debug.Log("6 Follow");
            
             ComposeExpService(); Debug.Log("8 Exp");
