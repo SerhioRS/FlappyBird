@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="375" viewBox="0 0 820 375" role="img" aria-labelledby="title explanation">
+<title id="title">Преобразование одной тройки (1, 0, 2)</title>
+<desc id="explanation">У робота позиция (2, 0, 3), поворот Y на 90 градусов и масштаб X два. Точка отсчитывается от робота, а две разные стрелки показаны от начала мира.</desc>
+<rect x="0" y="0" width="820" height="375" rx="0" fill="#f6f9fc"/>
+<path d="M 61 38 L 61 355" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 121 38 L 121 355" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 181 38 L 181 355" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 241 38 L 241 355" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 301 38 L 301 355" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 361 38 L 361 355" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 31 346 L 391 346" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 31 286 L 391 286" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 31 226 L 391 226" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 31 166 L 391 166" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 31 106 L 391 106" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 31 46 L 391 46" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 22 226 L 409 226" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 401 231.28 L 412 226 L 401 220.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 61 354 L 61 20" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 66.28 28 L 61 17 L 55.72 28 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="405" y="215" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#465d70">+X</text>
+<text x="73" y="29" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">+Z</text>
+<text x="33" y="246" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">O</text>
+<path d="M 181 46 L 301 166" fill="none" stroke="#1457b0" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 5"/>
+<circle cx="181" cy="46" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<text x="194" y="49" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#152c40">Robot</text>
+<circle cx="301" cy="166" r="6" stroke="#1457b0" stroke-width="3" fill="#f6f9fc"/>
+<text x="313" y="172" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#1457b0">P</text>
+<path d="M 61 226 L 178.88 343.88" fill="none" stroke="#be4324" stroke-width="4" stroke-linecap="round"/>
+<path d="M 169.49 341.96 L 181 346 L 176.96 334.49 Z" fill="#be4324" stroke="#be4324" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 61 226 L 178.32 284.66" fill="none" stroke="#00766a" stroke-width="4" stroke-linecap="round"/>
+<path d="M 168.8 285.8 L 181 286 L 173.52 276.36 Z" fill="#00766a" stroke="#00766a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="192" y="352" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#be4324">V</text>
+<text x="192" y="292" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#00766a">D</text>
+<text x="441" y="43" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">P · TransformPoint</text>
+<text x="441" y="73" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Точка (4; 0; 1).</text>
+<text x="441" y="97" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Начало перенесено к роботу.</text>
+<text x="441" y="159" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#be4324">V · TransformVector</text>
+<text x="441" y="189" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Смещение (2; 0; −2).</text>
+<text x="441" y="213" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Есть масштаб, нет переноса.</text>
+<text x="441" y="275" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">D · TransformDirection</text>
+<text x="441" y="305" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Направление (2; 0; −1).</text>
+<text x="441" y="329" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Только ориентация.</text>
+</svg>

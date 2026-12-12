@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="405" viewBox="0 0 820 405" role="img" aria-labelledby="title explanation">
+<title id="title">Маршрут робота и две системы крепления</title>
+<desc id="explanation">Робот идёт с (2, 3) в (2, 6), поворачивается на восток и едет в (6, 6). Груз уже в точке (8, 6). После передачи платформе робот отъезжает назад.</desc>
+<rect x="0" y="0" width="820" height="405" rx="0" fill="#f6f9fc"/>
+<path d="M 93 48 L 93 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 144 48 L 144 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 195 48 L 195 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 246 48 L 246 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 297 48 L 297 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 348 48 L 348 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 399 48 L 399 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 450 48 L 450 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 501 48 L 501 337" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 70 323 L 519 323" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 70 272 L 519 272" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 70 221 L 519 221" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 70 170 L 519 170" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 70 119 L 519 119" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<path d="M 70 68 L 519 68" fill="none" stroke="#cddbe7" stroke-width="1" stroke-linecap="round"/>
+<text x="93" y="365" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#465d70">2</text>
+<text x="195" y="365" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#465d70">4</text>
+<text x="297" y="365" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#465d70">6</text>
+<text x="399" y="365" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#465d70">8</text>
+<text x="501" y="365" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#465d70">10</text>
+<text x="50" y="328" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end" fill="#465d70">3</text>
+<text x="50" y="175" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end" fill="#465d70">6</text>
+<text x="50" y="73" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="end" fill="#465d70">8</text>
+<text x="516" y="365" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">X</text>
+<text x="48" y="38" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">Z</text>
+<path d="M 93 323 L 93 173" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 98.28 181 L 93 170 L 87.72 181 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 93 170 L 294 170" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 286 175.28 L 297 170 L 286 164.72 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 297 186 L 198 186" fill="none" stroke="#be4324" stroke-width="3" stroke-linecap="round"/>
+<path d="M 206 180.72 L 195 186 L 206 191.28 Z" fill="#be4324" stroke="#be4324" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 93 323 L 195 323" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M 297 170 L 501 170" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"/>
+<path d="M 399 170 L 399.05 166.66 L 399.22 163.33 L 399.49 160 L 399.87 156.69 L 400.36 153.38 L 400.96 150.1 L 401.66 146.84 L 402.48 143.6 L 403.39 140.39 L 404.41 137.21 L 405.54 134.07 L 406.76 130.97 L 408.09 127.9 L 409.52 124.89 L 411.04 121.92 L 412.67 119 L 414.38 116.14 L 416.19 113.33 L 418.09 110.59 L 420.08 107.91 L 422.15 105.29 L 424.31 102.75 L 426.55 100.27 L 428.88 97.88 L 431.27 95.55 L 433.75 93.31 L 436.29 91.15 L 438.91 89.08 L 441.59 87.09 L 444.33 85.19 L 447.14 83.38 L 450 81.67 L 452.92 80.04 L 455.89 78.52 L 458.9 77.09 L 461.97 75.76 L 465.07 74.54 L 468.21 73.41 L 471.39 72.39 L 474.6 71.48 L 477.84 70.66 L 481.1 69.96 L 484.38 69.36 L 487.69 68.87 L 491 68.49 L 494.33 68.22 L 497.66 68.05 L 501 68" fill="none" stroke="#00766a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 492.38 73.04 L 501 68 L 491.68 64.43 Z" fill="#00766a" stroke="#00766a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="93" cy="323" r="5" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<circle cx="93" cy="170" r="5" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<circle cx="297" cy="170" r="5" stroke="#1457b0" stroke-width="2" fill="#1457b0"/>
+<circle cx="195" cy="323" r="6" stroke="#00766a" stroke-width="3" fill="#f6f9fc"/>
+<circle cx="399" cy="170" r="6" stroke="#00766a" stroke-width="3" fill="#f6f9fc"/>
+<circle cx="501" cy="68" r="6" stroke="#00766a" stroke-width="3" fill="#f6f9fc"/>
+<circle cx="501" cy="170" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<text x="107" y="306" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#1457b0">Старт</text>
+<text x="195" y="305" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#00766a">Груз</text>
+<text x="89" y="151" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#1457b0">Поворот</text>
+<text x="297" y="152" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#1457b0">Стоп</text>
+<text x="399" y="201" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#00766a">Dock</text>
+<text x="501" y="200" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#152c40">Опора</text>
+<text x="198" y="216" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#be4324">Отъезд</text>
+<text x="556" y="53" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#00766a">1 · Подбор</text>
+<text x="556" y="83" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Груз в (4; 3).</text>
+<text x="556" y="139" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#1457b0">2 · Доставка</text>
+<text x="556" y="169" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Робот в (6; 6),</text>
+<text x="556" y="193" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">груз в (8; 6).</text>
+<text x="556" y="246" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#152c40">3 · Проверка</text>
+<text x="556" y="276" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Робот сдаёт назад.</text>
+<text x="556" y="300" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">Платформа увозит</text>
+<text x="556" y="324" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#465d70">груз в (10; 8).</text>
+</svg>

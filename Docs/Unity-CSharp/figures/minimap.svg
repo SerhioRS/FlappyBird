@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="382" viewBox="0 0 820 382" role="img" aria-labelledby="title explanation">
+<title id="title">Мир и миникарта</title>
+<desc id="explanation">Камера смотрит вдоль X. Маяк смещён на 3 по X и на 4 по Z, значит на миникарте он левее на 40 и выше на 30 единиц.</desc>
+<rect x="0" y="0" width="820" height="382" rx="0" fill="#f6f9fc"/>
+<text x="201" y="36" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#152c40">Мир · вид сверху</text>
+<text x="607" y="36" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#152c40">Панель · Y растёт вниз</text>
+<path d="M 50 265 L 346 265" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 338 270.28 L 349 265 L 338 259.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 123 305 L 123 71" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 128.28 79 L 123 68 L 117.72 79 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="342" y="254" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="end" fill="#465d70">+X</text>
+<text x="135" y="80" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" text-anchor="start" fill="#465d70">+Z</text>
+<path d="M 123 265 L 217.2 139.4" fill="none" stroke="#00766a" stroke-width="4" stroke-linecap="round"/>
+<path d="M 216.62 148.97 L 219 137 L 208.18 142.63 Z" fill="#00766a" stroke="#00766a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="219" cy="137" r="5" stroke="#00766a" stroke-width="2" fill="#00766a"/>
+<text x="232" y="132" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#00766a">(3; 4)</text>
+<path d="M 123 265 L 273 265" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 265 270.28 L 276 265 L 265 259.72 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="123" cy="265" r="5" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<text x="143" y="294" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#1457b0">Камера</text>
+<circle cx="612" cy="201" r="133" stroke="#cddbe7" stroke-width="2" fill="#e6edf4"/>
+<path d="M 467 201 L 755 201" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 747 206.28 L 758 201 L 747 195.72 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 612 56 L 612 342" fill="none" stroke="#465d70" stroke-width="2" stroke-linecap="round"/>
+<path d="M 606.72 334 L 612 345 L 617.28 334 Z" fill="#465d70" stroke="#465d70" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="761" y="205" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">X</text>
+<text x="628" y="335" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#465d70">Y</text>
+<path d="M 612 201 L 612 105" fill="none" stroke="#1457b0" stroke-width="4" stroke-linecap="round"/>
+<path d="M 617.28 113 L 612 102 L 606.72 113 Z" fill="#1457b0" stroke="#1457b0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 612 201 L 561.2 162.9" fill="none" stroke="#00766a" stroke-width="4" stroke-linecap="round"/>
+<path d="M 570.77 163.48 L 558.8 161.1 L 564.43 171.92 Z" fill="#00766a" stroke="#00766a" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="558.8" cy="161.1" r="4" stroke="#00766a" stroke-width="2" fill="#00766a"/>
+<text x="467" y="147" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#00766a">(60; 70)</text>
+<circle cx="612" cy="201" r="4" stroke="#152c40" stroke-width="2" fill="#152c40"/>
+<text x="624" y="225" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" text-anchor="start" fill="#152c40">(100; 100)</text>
+<text x="206" y="356" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#465d70">Курс камеры +90°</text>
+<text x="610" y="369" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#465d70">10 единиц панели на метр</text>
+<path d="M 407 22 L 407 362" fill="none" stroke="#cddbe7" stroke-width="2" stroke-linecap="round"/>
+</svg>
