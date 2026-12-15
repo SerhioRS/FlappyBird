@@ -195,7 +195,7 @@ namespace Game.Enemies
 
         /// <summary>
         /// Убирает противника из симуляции и реестра до деактивации. Распределение наград выполняют другие
-        /// подписчики того же события.
+        /// подписчики того же события. В пул объект возвращается только после процедурной анимации гибели.
         /// </summary>
         /// <param name="died">Сигнал с экземпляром врага и уже вычисленными наградами.</param>
         private void OnEnemyDied(EnemyDiedEvent died)
@@ -207,7 +207,10 @@ namespace Game.Enemies
             // может быть выключен и недоступен в реестре.
             RemoveBehaviour(enemy);
             _index.Enemies.Remove(enemy);
-            _pool.Release(enemy);
+
+            // Пул сохраняется в локальной переменной: анимация переживёт повторный Compose сервиса.
+            PrefabPool<Enemy> pool = _pool;
+            enemy.PlayDeathSequence(() => pool?.Release(enemy));
         }
 
         /// <summary>Убирает отдельный объект полоски перед выключением врага пулом.</summary>

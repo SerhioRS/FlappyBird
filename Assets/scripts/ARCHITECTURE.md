@@ -23,7 +23,7 @@ World/                — EntityIndex: специализация реестро
 Events/               — доменные события: гибель, попадания, предметы, экономика, прогресс, конец игры
 Configs/              — типы ScriptableObject для ассетов из Assets/Settings
 
-Units/                — Unit (представление), IUnitService, UnitService, UnitPlacement, UnitTargetingService, UnitFollowService
+Units/                — Unit (представление), UnitLocomotion (процедурная походка), IUnitService, UnitService, UnitPlacement, UnitTargetingService, UnitFollowService
 Enemies/              — Enemy (представление), EnemyService, EnemyChaseBehaviour
 Weapons/              — UnitWeapon (hitscan-луч), WeaponHit, IWeaponHitHandler + UnitWeaponHitHandler
 Buffs/                — BuffPickup (предмет), BuffService (спавн+реакция), IBuffEffect + эффекты
@@ -75,6 +75,17 @@ Bootstrap/            — GameBootstrap (композиционный корен
 останавливает луч. `EntityHitEvent` публикуется и для противника, и для окружения; флаг `IsEnemy`
 различает эти ветки. Если нормаль исходного попадания почти нулевая, `ResolveImpact` делает
 дополнительный короткий запрос для визуального эффекта. [Все ветки обработки](../../README.md#targeting).
+
+### 7. Анимация: клипы Animator плюс процедурные наложения
+`StrafeAnim.controller` содержит только клипы покоя и стрейфа. `Unit` раскладывает скорость тела на
+продольную и поперечную составляющие относительно взгляда модели: поперечная включает стрейф, а
+продольную обрабатывает `UnitLocomotion` — шаг вперёд и назад без отдельных клипов. Ориентация модели
+определяется по костям бёдер в позе префаба, поэтому поправка `_modelYawOffset` не влияет на расчёт.
+Запись костей выполняется в `LateUpdate`, уже после вычисления Animator.
+
+Гибель врага тоже процедурная: `Enemy.PlayDeathSequence` фиксирует позу, отключает физику и коллайдеры
+и заваливает зомби на спину с последующим проваливанием в землю. `EnemyService` возвращает объект в пул
+только после окончания этой анимации, поэтому награды по-прежнему начисляются синхронно в момент смерти.
 
 ## Что изменилось по сравнению с исходным кодом
 

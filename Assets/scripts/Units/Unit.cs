@@ -32,6 +32,13 @@ namespace Game.Units
         /// <summary>Получает горизонтальную скорость, когда визуальная модель поддерживает анимацию.</summary>
         [SerializeField] private Animator _animator;
 
+        /// <summary>Размах бедра процедурной походки в градусах при полной скорости.</summary>
+        [Header("Процедурная походка")]
+        [SerializeField, Range(0f, 60f)] private float _walkLegSwing = 34f;
+
+        /// <summary>Максимальный сгиб колена процедурной походки в градусах.</summary>
+        [SerializeField, Range(0f, 90f)] private float _walkKneeBend = 52f;
+
         /// <summary>Необязательный компонент автоматической стрельбы, настраиваемый при выдаче.</summary>
         [SerializeField] private UnitWeapon _weapon;
 
@@ -42,13 +49,22 @@ namespace Game.Units
         [SerializeField] private float _idleYaw = -53.464f;
 
         /// <summary>
-        /// Кэш идентификатора параметра аниматора. Написание <c>horisontalMove</c> соответствует имени
-        /// параметра.
+        /// Кэш идентификатора поперечного движения в локальных осях модели. Положительное значение — шаг
+        /// вправо, отрицательное — влево; Animator выбирает нужный стрейф.
         /// </summary>
-        private static readonly int HorizontalMoveHash = Animator.StringToHash("horisontalMove");
+        private static readonly int MoveXHash = Animator.StringToHash("moveX");
+
+        /// <summary>
+        /// Кэш идентификатора продольного движения в локальных осях модели. Используется походкой и оставлен
+        /// для будущих клипов шага.
+        /// </summary>
+        private static readonly int MoveZHash = Animator.StringToHash("moveZ");
 
         /// <summary>Модель здоровья, общая для всех последовательных выдач этого экземпляра.</summary>
         private readonly Health _health = new();
+
+        /// <summary>Процедурная походка поверх клипов Animator; отсутствует для моделей без Humanoid-скелета.</summary>
+        private UnitLocomotion _locomotion;
 
         /// <summary>Адаптер ограниченного поворота трансформа через физическое тело.</summary>
         private Facing _facing;
@@ -106,6 +122,15 @@ namespace Game.Units
         private void OnEnable()
         {
             ConfigureBody();
+            // Экземпляр из пула мог быть выключен посреди движения: сбрасываем параметры аниматора и
+            // процедурную походку до первого кадра новой жизни.
+            if (_animator != null)
+            {
+                _animator.SetFloat(MoveXHash, 0f);
+                _animator.SetFloat(MoveZHash, 0f);
+            }
+            _locomotion?.Reset();
+
             if (_body == null) return;
             _body.linearVelocity = Vector3.zero;
             _body.angularVelocity = Vector3.zero;
@@ -267,12 +292,17 @@ namespace Game.Units
         public void ResetFacing() => _facing.SetYaw(_idleYaw);
 
         /// <summary>
-        /// Передаёт аниматору модуль фактической скорости по XZ. Визуал отражает движение и лидера, и ведомых
-        /// независимо от источника команды.
+        /// Раскладывает фактическую скорость тела на продольную и поперечную составляющие относительно
+        /// взгляда модели. Animator получает поперечную для выбора стрейфа, походка — продольную для шага
+        /// вперёд или назад. Визуал отражает движение и лидера, и ведомых независимо от источника команды.
         /// </summary>
-        private void Update()
+        private void LateUpdate()
         {
             if (_animator == null || _body == null) return;
+
+            // Кости Humanoid-аватара доступны только после инициализации Animator, поэтому походка
+            // создаётся при первом кадре и переиспользуется до конца жизни экземпляра.
+            _locomotion ??= new UnitLocomotion(_animator, _walkLegSwing, _walkKneeBend);
 
             Vector3 planarVelocity = _body.linearVelocity;
             planarVelocity.y = 0f;
@@ -284,9 +314,26 @@ namespace Game.Units
             if (speed < 0.1f)
             {
                 speed = 0f;
+                planarVelocity = Vector3.zero;
             }
 
-            _animator.SetFloat(HorizontalMoveHash, speed);
+            // Направление берётся у самой модели: у префаба есть поправка _modelYawOffset, из-за которой
+            // forward корня не совпадает со взглядом персонажа.
+            Vector3 forward = _locomotion != null ? _locomotion.Forward : transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.0001f) forward = transform.forward;
+            forward.Normalize();
+
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            float reference = Mathf.Max(0.01f, _currentMoveSpeed);
+            float forwardSpeed = Vector3.Dot(planarVelocity, forward) / reference;
+            float sideSpeed = Vector3.Dot(planarVelocity, right) / reference;
+
+            _animator.SetFloat(MoveXHash, Mathf.Clamp(sideSpeed, -1f, 1f));
+            _animator.SetFloat(MoveZHash, Mathf.Clamp(forwardSpeed, -1f, 1f));
+
+            // Запись костей идёт после вычисления Animator и перед отрисовкой кадра.
+            _locomotion?.Tick(Time.deltaTime, forwardSpeed, sideSpeed);
         }
 
         /// <summary>Передаёт на шину снимок абсолютных значений HP после изменения модели.</summary>

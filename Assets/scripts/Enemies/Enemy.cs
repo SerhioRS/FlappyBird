@@ -6,6 +6,7 @@ using Game.Core.Motion;
 using Game.Events;
 using Game.UI.HealthBar;
 using Game.Units;
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -54,6 +55,22 @@ namespace Game.Enemies
 
         /// <summary>Длительность усиленной вспышки для крита.</summary>
         [SerializeField, Min(0.01f)] private float _criticalFlashDuration = 0.12f;
+
+        /// <summary>Длительность заваливания зомби на спину в секундах.</summary>
+        [Header("Смерть")]
+        [SerializeField, Min(0.1f)] private float _deathFallDuration = 0.65f;
+
+        /// <summary>Сколько труп лежит на земле до проваливания.</summary>
+        [SerializeField, Min(0f)] private float _deathLingerDuration = 0.5f;
+
+        /// <summary>Глубина, на которую труп уходит под землю.</summary>
+        [SerializeField, Min(0f)] private float _deathSinkDepth = 0.55f;
+
+        /// <summary>Длительность проваливания трупа в секундах.</summary>
+        [SerializeField, Min(0.1f)] private float _deathSinkDuration = 0.5f;
+
+        /// <summary>Смещение корпуса вперёд за время падения.</summary>
+        [SerializeField, Min(0f)] private float _deathSlideDistance = 0.12f;
 
         /// <summary>Модель, которая сохраняется между выдачами и восстанавливается в <see cref="Compose"/>.</summary>
         private readonly Health _health = new();
@@ -107,6 +124,17 @@ namespace Game.Enemies
         /// <summary>Поднят, пока блок свойств содержит подменённый цвет.</summary>
         private bool _flashActive;
 
+        /// <summary>Коррктина анимации гибели; пуста, пока враг жив.</summary>
+        private Coroutine _deathRoutine;
+        /// <summary>Защита от повторного запуска анимации гибели.</summary>
+        private bool _deathStarted;
+        /// <summary>Масштаб префаба, восстанавливаемый при выдаче из пула после смерти.</summary>
+        private Vector3 _initialScale;
+        /// <summary>Угол вокруг Y на момент смерти, к которому возвращается модель.</summary>
+        private float _restoreYaw;
+        /// <summary>Истина, пока трансформ изменён анимацией смерти и требует сброса.</summary>
+        private bool _deathTransformDirty;
+
         /// <summary>Модель, в которую обработчик попадания передаёт рассчитанный урон.</summary>
         public Health Health => _health;
 
@@ -132,6 +160,7 @@ namespace Game.Enemies
             _flashRenderers = GetComponentsInChildren<Renderer>();
             _flashBlock = new MaterialPropertyBlock();
             _facing = new Facing(transform, body: _body);
+            _initialScale = transform.localScale;
             ConfigureBody();
         }
 
@@ -142,6 +171,7 @@ namespace Game.Enemies
         private void OnEnable()
         {
             ConfigureBody();
+            RestoreDeathTransform();
             ClearFlash();
             if (_body == null) return;
             // Объект из пула мог быть выключен в момент отбрасывания. Без сброса он начал бы следующую
@@ -314,6 +344,9 @@ namespace Game.Enemies
         /// <param name="force">Масштаб одноразового импульса физического тела.</param>
         public void ApplyStagger(Vector3 hitDirection, float force = 12f)
         {
+            // Смертельный урон уже запустил анимацию гибели: отбрасывание и переключение аниматора трупу
+            // больше не нужны.
+            if (!IsAlive || _deathStarted) return;
             if (_isStaggered) return;
 
             _isStaggered = true;
@@ -416,6 +449,159 @@ namespace Game.Enemies
             else
             {
                 transform.position = position;
+            }
+        }
+
+        /// <summary>
+        /// Запускает процедурную анимацию гибели: зомби заваливается на спину, коротко лежит и уходит под
+        /// землю. Вызывается после публикации <see cref="EnemyDiedEvent"/>, чтобы награды выдавались сразу,
+        /// а объект вернулся в пул только после окончания анимации.
+        /// </summary>
+        /// <param name="onFinished">Действие, освобождающее экземпляр в пул по завершении анимации.</param>
+        public void PlayDeathSequence(Action onFinished)
+        {
+            if (_deathStarted) return;
+            _deathStarted = true;
+
+            // Атака и полоска здоровья прекращаются сразу, независимо от длительности анимации.
+            if (_attackCoroutine != null)
+            {
+                StopCoroutine(_attackCoroutine);
+                _attackCoroutine = null;
+            }
+            DetachHealthBar();
+            ClearFlash();
+
+            _restoreYaw = transform.eulerAngles.y;
+            _deathTransformDirty = true;
+            _isStaggered = false;
+            _staggerTimer = 0f;
+
+            // Падение рисуется поворотом трансформа, поэтому физика больше не должна двигать тело.
+            if (_body != null)
+            {
+                _body.linearVelocity = Vector3.zero;
+                _body.angularVelocity = Vector3.zero;
+                _body.isKinematic = true;
+            }
+
+            // Труп не блокирует бойцов и не попадает под лучи оружия.
+            if (_colliders != null)
+            {
+                for (int i = 0; i < _colliders.Length; i++)
+                {
+                    if (_colliders[i] != null) _colliders[i].enabled = false;
+                }
+            }
+
+            // Поза последнего шага фиксируется: Animator перестаёт обновлять скелет.
+            if (_animator != null) _animator.enabled = false;
+
+            _deathRoutine = StartCoroutine(DeathRoutine(onFinished));
+        }
+
+        /// <summary>
+        /// Последовательно заваливает модель на спину с ускорением, слегка отыгрывает назад после удара
+        /// о землю, выдерживает паузу и проваливает труп под землю.
+        /// </summary>
+        /// <param name="onFinished">Действие, освобождающее экземпляр в пул.</param>
+        private IEnumerator DeathRoutine(Action onFinished)
+        {
+            const float FallAngle = 88f;
+            const float SettleAngle = 84f;
+            const float SettleDuration = 0.16f;
+
+            // Зомби падает спиной в сторону, противоположную текущему взгляду.
+            Vector3 fallDirection = -transform.forward;
+            fallDirection.y = 0f;
+            if (fallDirection.sqrMagnitude < 0.0001f) fallDirection = Vector3.forward;
+            fallDirection.Normalize();
+
+            // Ось «вправо» относительно направления падения: поворот вокруг неё опрокидывает модель.
+            Vector3 fallAxis = Vector3.Cross(Vector3.up, fallDirection);
+            Quaternion startRotation = transform.rotation;
+            Vector3 startPosition = transform.position;
+
+            float elapsed = 0f;
+            while (elapsed < _deathFallDuration)
+            {
+                elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / _deathFallDuration);
+                // Квадратичное ускорение имитирует свободное падение без физического ragdoll.
+                float fall = progress * progress;
+                SetFallPose(startRotation, startPosition, fallDirection, fallAxis, FallAngle * fall, fall);
+                yield return null;
+            }
+
+            // Небольшой отыгрыш назад после удара о землю.
+            elapsed = 0f;
+            while (elapsed < SettleDuration)
+            {
+                elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / SettleDuration);
+                float angle = Mathf.Lerp(FallAngle, SettleAngle, Mathf.SmoothStep(0f, 1f, progress));
+                SetFallPose(startRotation, startPosition, fallDirection, fallAxis, angle, 1f);
+                yield return null;
+            }
+
+            if (_deathLingerDuration > 0f)
+                yield return new WaitForSeconds(_deathLingerDuration);
+
+            Vector3 liePosition = transform.position;
+            elapsed = 0f;
+            while (elapsed < _deathSinkDuration)
+            {
+                elapsed += Time.deltaTime;
+                float progress = Mathf.Clamp01(elapsed / _deathSinkDuration);
+                transform.position = liePosition + Vector3.down * (_deathSinkDepth * progress);
+                yield return null;
+            }
+
+            transform.position = liePosition + Vector3.down * _deathSinkDepth;
+
+            // Ссылка очищается до вызова: освобождение в пул отключает объект и вызывает OnDisable,
+            // который не должен пытаться остановить уже завершённую корутину.
+            _deathRoutine = null;
+            onFinished?.Invoke();
+        }
+
+        /// <summary>Ставит модель в точку падения с заданным углом наклона и сдвигом вперёд.</summary>
+        /// <param name="startRotation">Поворот до начала падения.</param>
+        /// <param name="startPosition">Позиция до начала падения.</param>
+        /// <param name="direction">Направление падения по горизонтали.</param>
+        /// <param name="axis">Мировая ось вращения.</param>
+        /// <param name="angle">Текущий угол наклона в градусах.</param>
+        /// <param name="slide">Доля пройденного смещения вперёд, 0…1.</param>
+        private void SetFallPose(
+            Quaternion startRotation,
+            Vector3 startPosition,
+            Vector3 direction,
+            Vector3 axis,
+            float angle,
+            float slide)
+        {
+            transform.SetPositionAndRotation(
+                startPosition + direction * (_deathSlideDistance * slide),
+                Quaternion.AngleAxis(angle, axis) * startRotation);
+        }
+
+        /// <summary>
+        /// Возвращает поворот, масштаб и коллайдеры, изменённые анимацией гибели, при повторной выдаче
+        /// экземпляра из пула.
+        /// </summary>
+        private void RestoreDeathTransform()
+        {
+            _deathStarted = false;
+            if (!_deathTransformDirty) return;
+            _deathTransformDirty = false;
+
+            transform.rotation = Quaternion.Euler(0f, _restoreYaw, 0f);
+            transform.localScale = _initialScale;
+
+            if (_colliders == null) return;
+            for (int i = 0; i < _colliders.Length; i++)
+            {
+                if (_colliders[i] != null) _colliders[i].enabled = true;
             }
         }
 
@@ -532,6 +718,14 @@ namespace Game.Enemies
             {
                 StopCoroutine(_attackCoroutine);
                 _attackCoroutine = null;
+            }
+
+            // Объект вернули в пул до конца анимации (например, при сбросе сцены): корутина не должна
+            // продолжать двигать уже неактивный трансформ.
+            if (_deathRoutine != null)
+            {
+                StopCoroutine(_deathRoutine);
+                _deathRoutine = null;
             }
 
             ClearFlash();
