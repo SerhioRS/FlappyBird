@@ -1,8 +1,9 @@
 using Game.Configs;
+using Game.Core.Events;
+using Game.Events;
 using Game.Upgrades;
-using UnityEngine;
-using Game.Enemies;
 using Game.Units;
+using UnityEngine;
 
 namespace Game.Weapons
 {
@@ -12,7 +13,8 @@ namespace Game.Weapons
     /// </summary>
     /// <remarks>
     /// Выбор цели не подменяет проверку попадания. Запрос идёт по фактическому направлению <c>_muzzle</c>, а
-    /// тип объекта и последствия удара определяет <see cref="IWeaponHitHandler"/>.
+    /// тип объекта и последствия удара определяет <see cref="IWeaponHitHandler"/>. Визуальные эффекты и звук
+    /// вынесены в <see cref="CombatFeedbackService"/>: оружие публикует только геометрию выстрела.
     /// </remarks>
     public sealed class UnitWeapon : MonoBehaviour
     {
@@ -27,29 +29,7 @@ namespace Game.Weapons
 
         /// <summary>Базовый интервал, урон и длина запроса для этого префаба.</summary>
         [SerializeField] private WeaponConfig _config;
-        
-        /// <summary>Общий материал локальной вспышки и искр на поверхности.</summary>
-        [Header("Материалы эффектов")]
-        [SerializeField] private Material _flashMaterial; 
 
-        /// <summary>Материал локальных частиц при попадании в противника.</summary>
-        [SerializeField] private Material _bloodMaterial; 
-
-        /// <summary>Клип начала выстрела, проигрываемый локальным <c>AudioSource</c> даже при промахе.</summary>
-        [Header("Звуки")]
-        [SerializeField] private AudioClip _shootSound; 
-
-        /// <summary>Необязательный клип в точке принятого пересечения, в том числе для бонуса.</summary>
-        [SerializeField] private AudioClip _hitSound;   
-        
-        /// <summary>Громкость локального звука в диапазоне от 0 до 1.</summary>
-        [SerializeField, Range(0f, 1f)] private float _shootVolume = 0.3f; 
-
-        /// <summary>Громкость звука, создаваемого в точке попадания.</summary>
-        [SerializeField, Range(0f, 1f)] private float _hitVolume = 0.5f;   
-
-        /// <summary>Переиспользуемый трёхмерный источник звука на объекте компонента.</summary>
-        private AudioSource _audioSource;
         /// <summary>Владелец, чей флаг <c>HasTarget</c> приостанавливает или разрешает таймер.</summary>
         private Unit _unit;
 
@@ -65,202 +45,26 @@ namespace Game.Weapons
         /// обновлении.
         /// </summary>
         private PlayerUpgrades _upgrades;
+        /// <summary>Шина, на которую публикуется геометрия выстрела для общего сервиса эффектов.</summary>
+        private IEventBus _events;
         /// <summary>Игровые секунды, накопленные при наличии цели. При её потере значение не сбрасывается.</summary>
         private float _timer;
-        /// <summary>Флаг, сбрасываемый при настройке. Текущий путь стрельбы его не проверяет.</summary>
-        private bool _handlerWarningShown;
-        
-        /// <summary>Локальная система частиц, запускаемая до проверки пересечений.</summary>
-        private ParticleSystem _muzzleFlash;
-        /// <summary>Система искр для принятого попадания не по компоненту <c>Enemy</c>.</summary>
-        private ParticleSystem _impactEffect; 
-        /// <summary>Локальная система частиц, которую компонент ориентирует по направлению выстрела.</summary>
-        private ParticleSystem _bloodSplash;  
+
+        /// <summary>Один раз находит владельца бойца. Эффекты и источник звука этому компоненту больше не нужны.</summary>
+        private void Awake() => _unit = GetComponentInParent<Unit>();
 
         /// <summary>
-        /// Один раз находит владельца, подготавливает источник звука и создаёт три переиспользуемые системы
-        /// частиц для этого экземпляра.
+        /// Назначает правила попаданий, источник улучшений и шину событий при выдаче бойца. Уже накопленное
+        /// время не обнуляется.
         /// </summary>
-        private void Awake()
-        {
-            // Компонент может находиться на самом бойце или внутри префаба. Поиск вверх по иерархии
-            // выполняется один раз, до первого Update.
-            _unit = GetComponentInParent<Unit>(); 
-
-            // Если префаб уже содержит источник, используем его. Автозапуск отключён: момент
-            // воспроизведения определяется таймером, а не активацией объекта.
-            _audioSource = GetComponent<AudioSource>();
-            if (_audioSource == null) _audioSource = gameObject.AddComponent<AudioSource>();
-            _audioSource.playOnAwake = false;
-            _audioSource.spatialBlend = 1f; 
-
-            // Вспышка, искры и эффект попадания по врагу живут независимо. Повторный запуск одного эффекта
-            // не требует создавать новый GameObject для каждой частицы.
-            _muzzleFlash = CreateEffect("Muzzle Flash", 0.18f, 15, new Vector3(0.05f, 0.05f, 0.05f),
-                new Color(1f, 0.72f, 0.18f), new Color(1f, 0.18f, 0.025f), _flashMaterial);
-                
-            _impactEffect = CreateEffect("Bullet Impact", 0.28f, 8, new Vector3(0.04f, 0.04f, 0.04f),
-                new Color(1f, 0.78f, 0.25f), new Color(1f, 0.28f, 0.06f), _flashMaterial);
-
-            _bloodSplash = CreateBloodEffect("Blood Splash", 30, new Vector3(0.08f, 0.08f, 0.08f), _bloodMaterial);
-                
-            // Родитель задаёт срок жизни объектов эффекта. Сами частицы симулируются в мировом
-            // пространстве, поэтому уже выпущенные частицы не следуют за бойцом.
-            _muzzleFlash.transform.SetParent(transform, true);
-            _impactEffect.transform.SetParent(transform, true);
-            _bloodSplash.transform.SetParent(transform, true);
-        }
-
-
-        /// <summary>
-        /// Создаёт систему вспышки или искр без зацикливания. Каждый новый запуск выполняется вручную.
-        /// </summary>
-        /// <param name="effectName">Имя нового объекта в иерархии Unity.</param>
-        /// <param name="duration">Длительность цикла системы в секундах, не время жизни отдельной частицы.</param>
-        /// <param name="particleCount">Предел одновременно живущих частиц.</param>
-        /// <param name="startSize">Верхние границы стартового размера по трём осям; нижние вдвое меньше.</param>
-        /// <param name="startColor">Исходный цвет частиц и один из цветов диапазона.</param>
-        /// <param name="endColor">Второй цвет диапазона модуля <c>colorOverLifetime</c>.</param>
-        /// <param name="material">Разделяемый материал рендерера.</param>
-        /// <returns>Настроенная система без автоматической эмиссии, готовая к <see cref="EmitEffect"/>.</returns>
-        private static ParticleSystem CreateEffect(string effectName, float duration, int particleCount,
-            Vector3 startSize, Color startColor, Color endColor, Material material)
-        {
-            var effectObject = new GameObject(effectName);
-            var particles = effectObject.AddComponent<ParticleSystem>();
-            // Вновь добавленная система может уже проигрываться. Останавливаем и очищаем её до настройки
-            // длительности, автозапуска и режима симуляции.
-            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            
-            var main = particles.main;
-            main.duration = duration;
-            main.loop = false;
-            main.playOnAwake = false;
-            // Время жизни и скорость выбираются отдельно для каждой частицы. Независимый разброс по трём
-            // осям уменьшает визуальную повторяемость.
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.05f, 0.1f); 
-            main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 2f); 
-            main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(startSize.x * 0.5f, startSize.x);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(startSize.y * 0.5f, startSize.y);
-            main.startSizeZ = new ParticleSystem.MinMaxCurve(startSize.z * 0.5f, startSize.z);
-            main.startColor = startColor;
-            // Система перемещается к месту следующего события, но симуляция идёт в координатах мира. После
-            // завершения выключается объект эффекта, не сам боец.
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = particleCount;
-            main.gravityModifier = 0f; 
-            main.stopAction = ParticleSystemStopAction.Disable;
-
-            // Обычный поток частиц не нужен: их число задаётся явным вызовом Emit. Модуль формы задаёт
-            // конус направлений при таком запуске.
-            var emission = particles.emission;
-            emission.enabled = false;
-            
-            var shape = particles.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 15f; 
-            shape.radius = 0.01f;
-
-            var color = particles.colorOverLifetime;
-            color.enabled = true;
-            color.color = new ParticleSystem.MinMaxGradient(startColor, endColor);
-
-            // За время жизни частица уменьшается до нуля. Ориентация Billboard разворачивает её плоскость к
-            // камере, не меняя траекторию.
-            var size = particles.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f)));
-
-            var renderer = effectObject.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard; 
-            renderer.sharedMaterial = material; 
-
-            return particles;
-        }
-
-        /// <summary>
-        /// Создаёт систему более долгоживущих частиц с гравитацией, широким разбросом и постепенным
-        /// исчезновением.
-        /// </summary>
-        /// <param name="effectName">Имя объекта эффекта.</param>
-        /// <param name="particleCount">Максимум частиц в этой системе.</param>
-        /// <param name="startSize">Максимальные начальные размеры по осям.</param>
-        /// <param name="material">Материал, задающий вид частиц при белом стартовом цвете.</param>
-        /// <returns>Остановленная система, которую можно разместить в точке попадания и запустить вручную.</returns>
-        private static ParticleSystem CreateBloodEffect(string effectName, int particleCount, Vector3 startSize, Material material)
-        {
-            var effectObject = new GameObject(effectName);
-            var particles = effectObject.AddComponent<ParticleSystem>();
-            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            
-            // По сравнению с короткими искрами частицы живут дольше. Длительность всей системы и время
-            // жизни одной частицы задаются независимо.
-            var main = particles.main;
-            main.duration = 0.5f;
-            main.loop = false;
-            main.playOnAwake = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.6f); 
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 6f); 
-            
-            main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(startSize.x * 0.5f, startSize.x);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(startSize.y * 0.5f, startSize.y);
-            main.startSizeZ = new ParticleSystem.MinMaxCurve(startSize.z * 0.5f, startSize.z);
-            
-            // Белый цвет не переокрашивает текстуру материала. Мировая симуляция и усиленная гравитация
-            // отделяют движение частиц от последующих поворотов модели.
-            main.startColor = Color.white; 
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = particleCount;
-            main.gravityModifier = 2f; 
-            main.stopAction = ParticleSystemStopAction.Disable;
-
-            var emission = particles.emission;
-            emission.enabled = false;
-            
-            var shape = particles.shape;
-            shape.enabled = true;
-            shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 45f; 
-            shape.radius = 0.05f;
-
-            // Цветовые ключи сохраняют белый оттенок. Альфа остаётся единичной до середины жизни, затем
-            // плавно убывает к нулю.
-            var color = particles.colorOverLifetime;
-            color.enabled = true;
-            Gradient gradient = new Gradient();
-            gradient.SetKeys(
-                new GradientColorKey[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.5f), new GradientAlphaKey(0f, 1f) }
-            );
-            color.color = new ParticleSystem.MinMaxGradient(gradient);
-
-            // К концу жизни размер падает до 30% исходного. Полное исчезновение достигается прозрачностью,
-            // а не обнулением размера.
-            var size = particles.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.3f))); 
-
-            var renderer = effectObject.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard; 
-            renderer.sharedMaterial = material; 
-
-            return particles;
-        }
-
-        /// <summary>
-        /// Назначает правила попаданий и источник улучшений при выдаче бойца. Уже накопленное время не
-        /// обнуляется.
-        /// </summary>
+        /// <param name="events">Шина для сообщения о выстреле и его конечной точке.</param>
         /// <param name="hitHandler">Обработчик, принимающий решение по каждому коллайдеру.</param>
         /// <param name="upgrades">Общая модель, из которой читается коэффициент скорострельности.</param>
-        public void Compose(IWeaponHitHandler hitHandler, PlayerUpgrades upgrades)
+        public void Compose(IEventBus events, IWeaponHitHandler hitHandler, PlayerUpgrades upgrades)
         {
+            _events = events;
             _upgrades = upgrades;
             _hitHandler = hitHandler;
-            _handlerWarningShown = false;
         }
 
         /// <summary>
@@ -291,12 +95,13 @@ namespace Game.Weapons
         }
 
         /// <summary>
-        /// Запускает локальные эффекты, запрашивает пересечения по направлению модели и передаёт их
-        /// обработчику от ближнего к дальнему.
+        /// Запрашивает пересечения по направлению модели, передаёт их обработчику от ближнего к дальнему и
+        /// публикует событие выстрела с найденной конечной точкой.
         /// </summary>
         /// <remarks>
-        /// Промах не отменяет вспышку. Принятое пересечение завершает обход независимо от того, произошла
-        /// потеря HP, зарядился бонус или встретилось препятствие.
+        /// Промах не отменяет выстрел: трассер в этом случае доходит до конца дистанции оружия. Принятое
+        /// пересечение завершает обход независимо от того, произошла потеря HP, зарядился бонус или встретилось
+        /// препятствие.
         /// </remarks>
         private void Fire()
         {
@@ -304,11 +109,9 @@ namespace Game.Weapons
             // незавершённого поворота луч может пройти мимо него.
             Vector3 origin = _muzzle.position;
             Vector3 direction = _muzzle.forward;
-            
-            // Эти эффекты принадлежат компоненту. WeaponFiredEvent в этом пути не публикуется, поэтому
-            // одноимённый обработчик общего сервиса здесь не запускается.
-            EmitEffect(_muzzleFlash, origin, direction, 15);
-            PlayShootSound();
+
+            // Если ни одно пересечение не будет принято, трассер визуально уходит на полную дистанцию.
+            Vector3 endPoint = origin + direction * _config.Range;
 
             // В запрос включены триггеры, иначе предмет с триггерным коллайдером не получил бы попадание.
             // Буфер выделен заранее, и Unity не гарантирует порядок выдачи результатов.
@@ -316,82 +119,30 @@ namespace Game.Weapons
                 origin, direction, _hits, _config.Range,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
 
-            if (count <= 0) return;
-
-            // Сортируем только заполненный префикс массива. За его пределами могут остаться данные от более
-            // длинного предыдущего запроса.
-            SortByDistance(count);
-
-            for (int i = 0; i < count; i++)
+            if (count > 0)
             {
-                if (_hits[i].collider == null) continue;
+                // Сортируем только заполненный префикс массива. За его пределами могут остаться данные от
+                // более длинного предыдущего запроса.
+                SortByDistance(count);
 
-                var hit = new WeaponHit(_config.Damage, direction, in _hits[i]);
-
-                // Отказ обработчика означает «идти дальше», например для своего бойца. Принятие уже
-                // включает все игровые последствия, ниже остаются только локальный визуал и звук.
-                if (!_hitHandler.TryConsume(in hit)) continue;
-
-                // Для локального эффекта тип определяется отдельно через родителя коллайдера, а не по
-                // реестру. На этом этапе общий обработчик мог уже вернуть погибшего врага в пул.
-                bool isEnemy = _hits[i].collider.GetComponentInParent<Enemy>() != null; 
-                
-                if (isEnemy)
+                for (int i = 0; i < count; i++)
                 {
-                    Vector3 spawnPos = _hits[i].point + _hits[i].normal * 0.1f;
-                    EmitEffect(_bloodSplash, spawnPos, direction, 30);
-                }
-                else
-                {
-                    EmitEffect(_impactEffect, _hits[i].point, _hits[i].normal, 12);
-                }
+                    if (_hits[i].collider == null) continue;
 
-                // Звук привязан к мировой точке, а не к источнику на бойце. У общего сервиса есть отдельный
-                // отклик на EntityHitEvent, если ему тоже назначен клип.
-                if (_hitSound != null)
-                {
-                    AudioSource.PlayClipAtPoint(_hitSound, _hits[i].point, _hitVolume);
-                }
+                    var hit = new WeaponHit(_config.Damage, direction, in _hits[i]);
 
-                break; 
+                    // Отказ обработчика означает «идти дальше», например для своего бойца. Принятие уже
+                    // включает все игровые последствия, а точка становится концом трассера.
+                    if (!_hitHandler.TryConsume(in hit)) continue;
+
+                    endPoint = _hits[i].point;
+                    break;
+                }
             }
-        }
 
-        /// <summary>
-        /// При наличии клипа воспроизводит его у источника с небольшим случайным изменением высоты звука.
-        /// </summary>
-        private void PlayShootSound()
-        {
-            if (_audioSource != null && _shootSound != null)
-            {
-                // Меняется высота воспроизведения этого источника, а не исходный AudioClip. Громкость
-                // каждой команды задаётся отдельно.
-                _audioSource.pitch = Random.Range(0.9f, 1.1f);
-                _audioSource.PlayOneShot(_shootSound, _shootVolume);
-            }
-        }
-
-        /// <summary>
-        /// Переносит и поворачивает локальную систему, затем вручную выпускает заданную порцию частиц.
-        /// </summary>
-        /// <param name="effect">Переиспользуемая система; пустая ссылка игнорируется.</param>
-        /// <param name="position">Точка размещения эффекта.</param>
-        /// <param name="direction">Вектор ориентации. При почти нулевой длине заменяется направлением вверх.</param>
-        /// <param name="count">Запрошенное число частиц; реальный максимум ограничен настройкой системы.</param>
-        private static void EmitEffect(ParticleSystem effect, Vector3 position, Vector3 direction, int count)
-        {
-            if (effect == null) return;
-
-            if (direction.sqrMagnitude < 0.0001f) direction = Vector3.up;
-            
-            // Очищаем остатки предыдущего запуска перед переносом. После stopAction = Disable объект может
-            // быть неактивен, поэтому перед Play он явно включается.
-            effect.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            effect.transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
-            
-            effect.gameObject.SetActive(true);
-            effect.Play(true);
-            effect.Emit(count);
+            // Публикация после запроса: общий сервис получает готовую конечную точку и рисует трассер до
+            // фактического препятствия, а не на фиксированную длину.
+            _events?.Publish(new WeaponFiredEvent(origin, direction, endPoint));
         }
 
         /// <summary>

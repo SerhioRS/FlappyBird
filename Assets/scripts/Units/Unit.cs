@@ -156,7 +156,7 @@ namespace Game.Units
             // улучшений, чтобы покупки учитывались без повторной сборки.
             _currentMoveSpeed = _config.MoveSpeed * upgrades.MoveSpeedMultiplier;
 
-            _weapon?.Compose(weaponHitHandler, upgrades);
+            _weapon?.Compose(_events, weaponHitHandler, upgrades);
 
             // Противники получают ссылку на нового бойца и могут исключить пары коллайдеров ещё до
             // добавления бойца в EntityRegistry.

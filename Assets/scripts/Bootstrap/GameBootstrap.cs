@@ -161,7 +161,7 @@ namespace Game.Bootstrap
         private ExpirianceService _expService;
         
         /// <summary>
-        /// Реакции на сообщения о боевых эффектах, отдельные от локальных эффектов <c>UnitWeapon</c>.
+        /// Реакции на сообщения о боевых эффектах, отдельные от расчёта урона и состава отряда.
         /// </summary>
         private CombatFeedbackService _feedbackService;
 
@@ -200,7 +200,8 @@ namespace Game.Bootstrap
             // Общий обработчик подписывается до первых игровых тиков. Его материалы и звуки приходят из
             // полей GameBootstrap, а не с префаба отдельного бойца.
             _feedbackService = new CombatFeedbackService(
-                _events, transform, _flashMaterial, _bloodMaterial, _shootSound, _hitSound, _shootVolume, _hitVolume);
+                _events, transform, _cameras, _flashMaterial, _bloodMaterial, _shootSound, _hitSound,
+                _shootVolume, _hitVolume);
 
             // После появления лидера системы наведения, противники и радар смогут читать один и тот же
             // реестр. Фактический порядок задают вызовы, а не номера в диагностических сообщениях.
@@ -350,6 +351,15 @@ namespace Game.Bootstrap
                 _player.SetControlledBody(mainUnit.Body);
                 _cameraTarget = mainUnit.transform;
             }
+        }
+
+        /// <summary>
+        /// Обновляет короткоживущие эффекты, у которых нет собственного компонента: трассеры, вспышки света,
+        /// гильзы и комикс-берсты.
+        /// </summary>
+        private void Update()
+        {
+            _feedbackService?.Tick(Time.deltaTime);
         }
 
         /// <summary>

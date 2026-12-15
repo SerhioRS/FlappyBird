@@ -29,12 +29,17 @@ namespace Game.Enemies
         [SerializeField, Min(0.1f)] private float _interval = 0.6f;
 
         /// <summary>Максимальное случайное смещение от позиции сервиса в обе стороны по мировой оси Z.</summary>
-        [SerializeField, Min(0f)] private float _randomOffsetZ = 4f;
+        [SerializeField, Min(0f)] private float _randomOffsetY = 4f;
 
         /// <summary>
         /// Необязательная таблица роста характеристик врага. При её отсутствии все коэффициенты равны 1.
         /// </summary>
         [SerializeField] DiffficultyConfig _diffConf;
+
+        /// <summary>
+        /// Необязательная опорная точка появления. Если не назначена, используется трансформ самого сервиса.
+        /// </summary>
+        [SerializeField] private Transform locationTransform;
         /// <summary>
         /// Уровень для следующих выдач. Изначально 1, меняется по сообщению о повышении уровня игрока.
         /// </summary>
@@ -121,7 +126,7 @@ namespace Game.Enemies
         {
             // Для целочисленного Random.Range верхняя граница исключена: добавится 0, 1, 2 или 3. Случайный
             // шаг выбирается здесь, а не на каждого врага при Spawn.
-            _currentEnemyLevel =  Mathf.Max(1, e.NewLevel + UnityEngine.Random.Range(0, 4));
+            _currentEnemyLevel =  Mathf.Max(1, e.NewLevel + UnityEngine.Random.Range(0, 15));
         }
 
         /// <summary>При работающем расписании выдаёт не больше одного врага за кадр.</summary>
@@ -159,11 +164,11 @@ namespace Game.Enemies
         {
             if (_pool == null || _enemyPrefab == null) return;
 
-            // Появление привязано к трансформу спавнера, а не к текущей позиции отряда. Случайно меняется
-            // только координата Z.
-            Vector3 position = transform.position;
-            position.z += UnityEngine.Random.Range(-_randomOffsetZ, _randomOffsetZ);
-
+            // Появление привязано к назначенной точке, а если она не задана в инспекторе — к самому сервису.
+            // Пустая ссылка не должна прерывать спавн через UnassignedReferenceException.
+            Transform spawnOrigin = locationTransform != null ? locationTransform : transform;
+            Vector3 position = spawnOrigin.position;
+            position.y += _randomOffsetY;
             Enemy enemy = _pool.Get();
             enemy.MoveTo(position);
 

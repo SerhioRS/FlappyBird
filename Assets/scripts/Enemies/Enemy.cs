@@ -42,6 +42,19 @@ namespace Game.Enemies
         /// <summary>Число игровых секунд между проверками атаки, в том числе до первой проверки.</summary>
         [SerializeField, Min(0.05f)] private float _attackInterval = 1f;
 
+        /// <summary>Цвет короткой вспышки при обычном попадании.</summary>
+        [Header("Вспышка попадания")]
+        [SerializeField] private Color _hitFlashColor = new(1f, 0.28f, 0.22f, 1f);
+
+        /// <summary>Цвет и длительность вспышки при критическом попадании.</summary>
+        [SerializeField] private Color _criticalFlashColor = new(1f, 0.95f, 0.7f, 1f);
+
+        /// <summary>Длительность обычной вспышки в секундах.</summary>
+        [SerializeField, Min(0.01f)] private float _hitFlashDuration = 0.07f;
+
+        /// <summary>Длительность усиленной вспышки для крита.</summary>
+        [SerializeField, Min(0.01f)] private float _criticalFlashDuration = 0.12f;
+
         /// <summary>Модель, которая сохраняется между выдачами и восстанавливается в <see cref="Compose"/>.</summary>
         private readonly Health _health = new();
         /// <summary>Выполняет ограниченный поворот через <c>Rigidbody</c> по команде преследования.</summary>
@@ -81,6 +94,19 @@ namespace Game.Enemies
         /// <summary>Ссылка для явной остановки периодических атак перед новой выдачей или отключением.</summary>
         private Coroutine _attackCoroutine;
 
+        /// <summary>Рендереры модели, которым на время попадания подменяется базовый цвет.</summary>
+        private Renderer[] _flashRenderers;
+        /// <summary>Общий блок свойств: не создаёт копию материала на каждую вспышку.</summary>
+        private MaterialPropertyBlock _flashBlock;
+        /// <summary>Остаток текущей вспышки в секундах.</summary>
+        private float _flashTimer;
+        /// <summary>Полная длительность текущей вспышки для нормировки затухания.</summary>
+        private float _flashDuration;
+        /// <summary>Цвет текущей вспышки: обычный или критический.</summary>
+        private Color _flashColor;
+        /// <summary>Поднят, пока блок свойств содержит подменённый цвет.</summary>
+        private bool _flashActive;
+
         /// <summary>Модель, в которую обработчик попадания передаёт рассчитанный урон.</summary>
         public Health Health => _health;
 
@@ -103,6 +129,8 @@ namespace Game.Enemies
             // а не при каждом физическом шаге.
             if (_body == null) _body = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>();
+            _flashRenderers = GetComponentsInChildren<Renderer>();
+            _flashBlock = new MaterialPropertyBlock();
             _facing = new Facing(transform, body: _body);
             ConfigureBody();
         }
@@ -114,6 +142,7 @@ namespace Game.Enemies
         private void OnEnable()
         {
             ConfigureBody();
+            ClearFlash();
             if (_body == null) return;
             // Объект из пула мог быть выключен в момент отбрасывания. Без сброса он начал бы следующую
             // жизнь со старой скоростью или с выключенным аниматором.
@@ -309,6 +338,71 @@ namespace Game.Enemies
             _body.AddForce(knockbackDir * force, ForceMode.Impulse);
         }
 
+        /// <summary>
+        /// Подсвечивает модель на несколько кадров. Блок свойств не копирует материал и сбрасывается после
+        /// затухания, поэтому пул не хранит изменённый цвет между жизнями.
+        /// </summary>
+        /// <param name="critical">Критическое попадание использует более яркий и длинный отклик.</param>
+        public void FlashHit(bool critical)
+        {
+            if (_flashRenderers == null || _flashRenderers.Length == 0 || _flashBlock == null) return;
+
+            _flashDuration = critical ? _criticalFlashDuration : _hitFlashDuration;
+            _flashTimer = _flashDuration;
+            _flashColor = critical ? _criticalFlashColor : _hitFlashColor;
+            _flashActive = true;
+
+            ApplyFlash(1f);
+        }
+
+        /// <summary>Уменьшает таймер вспышки и очищает блок свойств, когда она закончилась.</summary>
+        private void Update()
+        {
+            if (!_flashActive) return;
+
+            _flashTimer -= Time.deltaTime;
+            if (_flashTimer <= 0f)
+            {
+                ClearFlash();
+                return;
+            }
+
+            ApplyFlash(_flashTimer / _flashDuration);
+        }
+
+        /// <summary>Записывает цвет вспышки во все рендереры модели одним блоком свойств.</summary>
+        /// <param name="strength">Единица в начале вспышки, ноль перед очисткой.</param>
+        private void ApplyFlash(float strength)
+        {
+            Color color = Color.Lerp(Color.white, _flashColor, Mathf.Clamp01(strength));
+            _flashBlock.SetColor("_BaseColor", color);
+
+            for (int i = 0; i < _flashRenderers.Length; i++)
+            {
+                if (_flashRenderers[i] != null)
+                    _flashRenderers[i].SetPropertyBlock(_flashBlock);
+            }
+        }
+
+        /// <summary>Возвращает рендерерам исходные свойства материала.</summary>
+        private void ClearFlash()
+        {
+            if (!_flashActive && _flashBlock == null) return;
+
+            _flashActive = false;
+            _flashTimer = 0f;
+            if (_flashBlock == null) return;
+
+            _flashBlock.Clear();
+            if (_flashRenderers == null) return;
+
+            for (int i = 0; i < _flashRenderers.Length; i++)
+            {
+                if (_flashRenderers[i] != null)
+                    _flashRenderers[i].SetPropertyBlock(_flashBlock);
+            }
+        }
+
         /// <summary>Переносит врага в точку появления и гасит движение, оставшееся от предыдущей выдачи.</summary>
         /// <param name="position">Мировая позиция с уже применённым смещением спавнера.</param>
         public void MoveTo(Vector3 position)
@@ -423,9 +517,9 @@ namespace Game.Enemies
             int finalMoney = Mathf.RoundToInt(baseMoney * _rewardMultiplier);
             float finalExp = Mathf.RoundToInt(baseExp * _rewardMultiplier);
             
-            // Передаём готовые числа, потому что один из слушателей прямо во время этой публикации уберёт
-            // противника из реестра и вернёт его в пул.
-            _events?.Publish(new EnemyDiedEvent(this, finalMoney, finalExp)); 
+            // Передаём готовые числа и позицию, потому что один из слушателей прямо во время этой публикации
+            // уберёт противника из реестра и вернёт его в пул.
+            _events?.Publish(new EnemyDiedEvent(this, finalMoney, finalExp, transform.position)); 
         }
 
         /// <summary>
@@ -439,6 +533,8 @@ namespace Game.Enemies
                 StopCoroutine(_attackCoroutine);
                 _attackCoroutine = null;
             }
+
+            ClearFlash();
 
             // Пул мог снять полоску ещё до SetActive(false). Повторный вызов безопасен и покрывает
             // отключение объекта не через пул.

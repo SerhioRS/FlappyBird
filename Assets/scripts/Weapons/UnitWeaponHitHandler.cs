@@ -86,20 +86,22 @@ namespace Game.Weapons
             // положительный остаток HP.
             if (_enemies.TryGetOwner(target, out Enemy enemy) && enemy.IsAlive)
             {
-                // Сначала сообщаем о геометрии поверхности. Частицы и звук могут отреагировать до расчёта
-                // урона, не зная ни о здоровье, ни о бонусах игрока.
+                // Сначала уточняем геометрию, затем считаем урон. Событие получает уже готовую силу и признак
+                // крита, поэтому кровь, искры и вспышка масштабируются без повторного броска.
                 ResolveImpact(in hit, out Vector3 point, out Vector3 normal);
-                _events.Publish(new EntityHitEvent(point, normal, true));
 
                 // Берём актуальные коэффициенты отряда, а не снимок на момент создания оружия. Сначала
                 // усиливаем обычный урон, затем при успешной проверке крита умножаем результат.
                 float baseDamage = hit.Damage * _upgrades.DamageMultiplier;
-                
+
                 // Одна выборка определяет и величину урона, и стиль числа. Второй независимой проверки для
                 // интерфейса нет.
                 bool isCritical = UnityEngine.Random.value <= _upgrades.CritChance;
-                
+
                 float finalDamage = isCritical ? baseDamage * _upgrades.CritMultiplier : baseDamage;
+
+                _events.Publish(new EntityHitEvent(
+                    point, normal, hit.Direction, finalDamage, isCritical, true));
 
                 // Число публикуется до ограничения урона текущим HP. Например, если у противника осталось 2
                 // HP, попадание на 12 покажет 12, хотя Health спишет только 2.
@@ -108,6 +110,10 @@ namespace Game.Weapons
                     finalDamage,
                     isCritical
                 ));
+
+                // Вспышка ставится до списания HP: при смертельном уроне враг сразу вернётся в пул, и
+                // подсвечивать уже нечего.
+                enemy.FlashHit(isCritical);
 
                 // При смертельном уроне внутри TakeDamage успеют выполниться обработчики гибели, включая
                 // начисление наград и возврат врага в пул.
@@ -123,8 +129,8 @@ namespace Game.Weapons
             // Оставшиеся коллайдеры, включая незарегистрированную или уже неживую цель, блокируют луч.
             // Событие для поверхности создаётся без изменения здоровья.
             ResolveImpact(in hit, out Vector3 impactPoint, out Vector3 impactNormal);
-            
-            _events.Publish(new EntityHitEvent(impactPoint, impactNormal, false));
+
+            _events.Publish(new EntityHitEvent(impactPoint, impactNormal, hit.Direction, 0f, false, false));
             
             return true;
         }
