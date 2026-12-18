@@ -50,7 +50,7 @@ namespace Game.Shop
             // Сохранённая стоимость имеет приоритет. Отсутствие ключа проверяет сам SaveService через
             // переданное значение по умолчанию.
             CurrentPrice = SaveService.GetShopPrice(id, startPrice);
-            PriceMultiplier = priceMultiplier;
+            PriceMultiplier = priceMultiplier > 1f ? priceMultiplier : 1f;
             Effect = effect;
         }
 
@@ -61,8 +61,12 @@ namespace Game.Shop
         public void IncreasePrice()
         {
             // Каждый шаг начинается с уже округлённой текущей цены, а не с BasePrice. Например, для
-            // начальной цены 50 первые значения будут 50, 75, 112.
-            CurrentPrice = Mathf.RoundToInt(CurrentPrice * PriceMultiplier);
+            // начальной цены 50 первые значения будут 50, 75, 112. Двойная точность и ограничение сверху
+            // не позволяют переполнению int сделать следующую цену отрицательной.
+            double scaled = (double)CurrentPrice * PriceMultiplier;
+            CurrentPrice = scaled >= int.MaxValue
+                ? int.MaxValue
+                : Mathf.Max(1, Mathf.RoundToInt((float)scaled));
             SaveService.SaveShopPrice(Id, CurrentPrice);
         }
     }

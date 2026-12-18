@@ -312,7 +312,7 @@ namespace Game.Bootstrap
             // Нулевой сохранённый баланс и отсутствие сохранения — разные состояния. Проверка самого ключа
             // не позволяет заново выдавать стартовую сумму после траты всех монет.
             bool isNewGame = !PlayerPrefs.HasKey("Save_Money");
-            int actualMoney = isNewGame ? _startMoney : savedMoney;
+            int actualMoney = Mathf.Max(0, isNewGame ? _startMoney : savedMoney);
 
             // Все эффекты магазина и обработчики наград работают с этими же экземплярами. Изменение бонуса
             // сразу доступно следующему расчёту урона.

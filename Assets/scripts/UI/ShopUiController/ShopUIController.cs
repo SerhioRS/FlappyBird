@@ -105,7 +105,7 @@ namespace Game.UI.ShopUIController
 
             // При создании кошелька MoneyChangedEvent не посылается. Начальное значение читаем
             // непосредственно из модели до подписки на последующие операции.
-            _moneyLabel.text = _wallet.Money.ToString();
+            _moneyLabel.text = Mathf.Max(0, _wallet.Money).ToString();
 
             // Открытие меняет только display: пауза и обновление статистики здесь не запрашиваются. Подпись
             // «(B)» в UXML не регистрирует клавиатурную команду.
@@ -157,7 +157,9 @@ namespace Game.UI.ShopUIController
         /// <param name="e">Итог кошелька после начисления или списания и изменение за эту операцию.</param>
         private void OnMoneyChanged(MoneyChangedEvent e)
         {
-            _moneyLabel.text = e.Current.ToString();
+            // Метка никогда не показывает минус: модель уже гарантирует неотрицательный баланс, а кламп
+            // защищает UI от устаревшего или некорректного снимка события.
+            _moneyLabel.text = Mathf.Max(0, e.Current).ToString();
             UpdateButtonsState();
 
             // Временная надпись отражает только последнюю операцию и не меняет постоянную метку. Несколько

@@ -49,7 +49,8 @@ namespace Game.Save
             // проигрывать цепочку повышений.
             PlayerPrefs.SetInt(KEY_LEVEL, level);
             PlayerPrefs.SetFloat(KEY_EXP, exp);
-            PlayerPrefs.SetInt(KEY_MONEY, money);
+            // В сохранение не попадает отрицательный остаток даже при вызове из внешнего кода.
+            PlayerPrefs.SetInt(KEY_MONEY, Mathf.Max(0, money));
             PlayerPrefs.SetFloat(KEY_DMG, dmgBonus);
             PlayerPrefs.SetFloat(KEY_FIRERATE, fireRateBonus);
             
@@ -76,7 +77,7 @@ namespace Game.Save
         /// <c>GameBootstrap</c>.
         /// </summary>
         /// <returns>Сохранённая сумма либо 0, что само по себе не отличает пустой кошелёк от новой игры.</returns>
-        public static int GetMoney() => PlayerPrefs.GetInt(KEY_MONEY, 0);
+        public static int GetMoney() => Mathf.Max(0, PlayerPrefs.GetInt(KEY_MONEY, 0));
 
         /// <summary>Читает накопленную прибавку к урону из магазина.</summary>
         /// <returns>Доля базового урона сверх уровня, по умолчанию 0.</returns>
@@ -128,7 +129,8 @@ namespace Game.Save
         /// <returns>Цена из <c>PlayerPrefs</c> или переданная стартовая цена, если ключа нет.</returns>
         public static int GetShopPrice(int itemId, int defaultPrice)
         {
-            return PlayerPrefs.GetInt($"Save_ShopPrice_{itemId}", defaultPrice);
+            // Некорректная отрицательная цена из старого сохранения заменяется положительной стартовой.
+            return Mathf.Max(1, PlayerPrefs.GetInt($"Save_ShopPrice_{itemId}", Mathf.Max(1, defaultPrice)));
         }
 
         /// <summary>
@@ -141,7 +143,7 @@ namespace Game.Save
         {
             // Запись происходит после каждой покупки. Даже если выйти до нажатия кнопки перезапуска, эта
             // цена уже сохранена, в отличие от текущего баланса и улучшений.
-            PlayerPrefs.SetInt($"Save_ShopPrice_{itemId}", price);
+            PlayerPrefs.SetInt($"Save_ShopPrice_{itemId}", Mathf.Max(1, price));
             PlayerPrefs.Save();
         }
     }

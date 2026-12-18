@@ -24,7 +24,9 @@ namespace Game.Economy
         public Wallet(IEventBus events, int initial = 0)
         {
             _events = events;
-            Money = initial;
+            // Отрицательный баланс недопустим даже при повреждённом сохранении: счётчик и покупки
+            // стартуют с нуля, а не наследуют ошибку прошлой сессии.
+            Money = initial < 0 ? 0 : initial;
         }
 
         /// <summary>Начисляет положительное число монет и публикует приход.</summary>
@@ -36,10 +38,15 @@ namespace Game.Economy
             if(amount <= 0 ) return;
             
             // Сначала изменяем источник данных, затем оповещаем UI. Внутри обработчика значение Money
-            // совпадает с Current из сообщения.
-            Money += amount;
+            // совпадает с Current из сообщения. Сложение через long не даёт переполнению int превратить
+            // баланс в отрицательный; упор в int.MaxValue сохраняет знак и конечность суммы.
+            long sum = (long)Money + amount;
+            int updated = sum > int.MaxValue ? int.MaxValue : (int)sum;
+            int delta = updated - Money;
+            if (delta <= 0) return;
 
-            _events.Publish(new MoneyChangedEvent(Money, amount));
+            Money = updated;
+            _events.Publish(new MoneyChangedEvent(Money, delta));
         }
 
         /// <summary>
@@ -51,12 +58,14 @@ namespace Game.Economy
         /// </returns>
         public bool TrySpend(int amount)
         {
+            // Проверка до вычитания гарантирует неотрицательный остаток: списание возможно только из
+            // имеющейся суммы и ровно до нуля включительно.
             if(amount <= 0) return false;
             if(Money < amount) return false;
 
             // Отрицательным становится только Delta в событии. Баланс можно потратить до нуля, а слушателям
             // не нужно угадывать направление операции по предыдущему значению.
-            Money  -= amount;
+            Money -= amount;
             _events.Publish(new MoneyChangedEvent(Money, -amount));
             
             return true;

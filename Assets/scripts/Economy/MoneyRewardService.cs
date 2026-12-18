@@ -46,7 +46,13 @@ namespace Game.Economy
             // Повторно коэффициент врага здесь не применяем. Округление двухступенчатое: сначала в
             // Enemy.OnDied, затем после применения MoneyMultiplier.
             float multiplier = _upgrades != null ? _upgrades.MoneyMultiplier : 1f;
-            int finalReward = Mathf.RoundToInt(e.Reward * multiplier);
+            // Расчёт через double с насыщением защищает кошелёк от RoundToInt-переполнения на высоких
+            // уровнях: награда не может неожиданно стать отрицательной или бесконечной.
+            double scaledReward = e.Reward * (double)multiplier;
+            int finalReward;
+            if (double.IsNaN(scaledReward) || scaledReward <= 0d) finalReward = 0;
+            else if (scaledReward >= int.MaxValue) finalReward = int.MaxValue;
+            else finalReward = (int)System.Math.Round(scaledReward);
 
             Debug.Log($"<color=orange>[MoneyService]</color> Пришло событие смерти! Награда от врага: {e.Reward}. Множитель игрока: {multiplier}. К начислению: {finalReward}");
 
