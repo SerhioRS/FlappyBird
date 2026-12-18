@@ -42,5 +42,25 @@ namespace Game.Weapons
             Normal = hit.normal;
             Attacker = attacker;
         }
+
+        /// <summary>
+        /// Создаёт данные попадания для ближнего боя, где физический запрос вернул Collider, а не RaycastHit.
+        /// Дальше действуют те же правила урона, критов, событий и attribution, что и для hitscan.
+        /// </summary>
+        public WeaponHit(
+            float damage,
+            Vector3 direction,
+            Collider collider,
+            Vector3 point,
+            Vector3 normal,
+            Unit attacker = null)
+        {
+            Damage = damage;
+            Direction = direction;
+            Collider = collider;
+            Point = point;
+            Normal = normal;
+            Attacker = attacker;
+        }
     }
 }

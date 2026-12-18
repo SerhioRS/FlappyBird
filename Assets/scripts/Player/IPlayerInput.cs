@@ -38,5 +38,14 @@ namespace Game.Player
 
         /// <summary>Удерживается ли кнопка огня (левая кнопка мыши).</summary>
         bool FireHeld { get; }
+
+        /// <summary>Удерживается ли Space; передний фронт обрабатывает CharacterTraversal.</summary>
+        bool JumpHeld { get; }
+
+        /// <summary>Удерживается ли E для захвата или освобождения ближайшей лестницы.</summary>
+        bool InteractHeld { get; }
+
+        /// <summary>Удерживается ли Enter для отдельной ближней атаки, не для hitscan-оружия.</summary>
+        bool MeleeHeld { get; }
     }
 }

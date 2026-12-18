@@ -1,3 +1,4 @@
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -446,6 +447,37 @@ namespace Game.LevelDesign.Editor
 
             Light light = AddPointLight("Floodlight", position + Vector3.up * 8.6f, color, 2.6f, 22f);
             AddFlicker(light, 0.12f);
+        }
+
+        #endregion
+
+        #region Проходимая лестница
+
+        /// <summary>
+        /// Ставит самодостаточный prefab с площадкой и точками схода. Он намеренно находится вне reserve
+        /// PlayerSpawn и резервируется до случайной расстановки Props, поэтому rebuild не создаёт дубликат.
+        /// </summary>
+        private static void BuildTraversalCourse()
+        {
+            const string prefabPath = "Assets/prefabs/Ladder.prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
+                Debug.LogError("[LevelDesign] Не найден prefab лестницы: " + prefabPath);
+                return;
+            }
+
+            GameObject ladder = PrefabUtility.InstantiatePrefab(prefab) as GameObject;
+            if (ladder == null)
+            {
+                Debug.LogError("[LevelDesign] Не удалось создать экземпляр лестницы: " + prefabPath);
+                return;
+            }
+
+            ladder.name = LadderRootName;
+            ladder.transform.SetPositionAndRotation(LadderPosition, Quaternion.identity);
+            Reserve(LadderPosition, 4f);
+            _objectCount++;
         }
 
         #endregion

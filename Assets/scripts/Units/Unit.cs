@@ -2,6 +2,7 @@ using Game.Configs;
 using Game.Core.Combat;
 using Game.Core.Events;
 using Game.Core.Motion;
+using Game.Core.Presentation;
 using Game.Events;
 using Game.Upgrades;
 using Game.Weapons;
@@ -19,7 +20,8 @@ namespace Game.Units
     /// </remarks>
     [RequireComponent(typeof(Collider))]
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class Unit : MonoBehaviour
+    [DefaultExecutionOrder(100)]
+    public sealed class Unit : MonoBehaviour, ICharacterTraversalInput, IMeleeInput
     {
         /// <summary>
         /// Характеристики этого префаба: здоровье, скорость ведомого, радиусы построения и поиска цели.
@@ -29,15 +31,16 @@ namespace Game.Units
         /// <summary>Динамическое тело для управления лидером, следования и плавного поворота.</summary>
         [SerializeField] private Rigidbody _body;
 
-        /// <summary>Получает горизонтальную скорость, когда визуальная модель поддерживает анимацию.</summary>
+        /// <summary>Аниматор визуальной модели; игровое движение по-прежнему выполняет Rigidbody.</summary>
         [SerializeField] private Animator _animator;
 
-        /// <summary>Размах бедра процедурной походки в градусах при полной скорости.</summary>
-        [Header("Процедурная походка")]
-        [SerializeField, Range(0f, 60f)] private float _walkLegSwing = 34f;
+        /// <summary>Настройки прыжка, проверки земли и лазанья для этого префаба.</summary>
+        [Header("Прыжок и лазанье")]
+        [SerializeField] private CharacterTraversalSettings _traversalSettings = new();
 
-        /// <summary>Максимальный сгиб колена процедурной походки в градусах.</summary>
-        [SerializeField, Range(0f, 90f)] private float _walkKneeBend = 52f;
+        /// <summary>Отдельная ближняя атака; не связана с интервалом и лучом UnitWeapon.</summary>
+        [Header("Ближний бой")]
+        [SerializeField] private MeleeAttackSettings _meleeSettings = new();
 
         /// <summary>Необязательный компонент автоматической стрельбы, настраиваемый при выдаче.</summary>
         [SerializeField] private UnitWeapon _weapon;
@@ -48,18 +51,6 @@ namespace Game.Units
         /// <summary>Абсолютный угол вокруг Y, к которому боец возвращается при отсутствии цели.</summary>
         [SerializeField] private float _idleYaw = -53.464f;
 
-        /// <summary>
-        /// Кэш идентификатора поперечного движения в локальных осях модели. Положительное значение — шаг
-        /// вправо, отрицательное — влево; Animator выбирает нужный стрейф.
-        /// </summary>
-        private static readonly int MoveXHash = Animator.StringToHash("moveX");
-
-        /// <summary>
-        /// Кэш идентификатора продольного движения в локальных осях модели. Используется походкой и оставлен
-        /// для будущих клипов шага.
-        /// </summary>
-        private static readonly int MoveZHash = Animator.StringToHash("moveZ");
-
         /// <summary>Модель здоровья, общая для всех последовательных выдач этого экземпляра.</summary>
         private readonly Health _health = new();
 
@@ -69,8 +60,14 @@ namespace Game.Units
         /// <summary>Конфиг роста характеристик от личного уровня, переданный сервисом отряда.</summary>
         private UnitUpgradeConfig _unitUpgradeConfig;
 
-        /// <summary>Процедурная походка поверх клипов Animator; отсутствует для моделей без Humanoid-скелета.</summary>
-        private UnitLocomotion _locomotion;
+        /// <summary>Общий адаптер параметров локомоции, атаки и вертикального состояния.</summary>
+        private CharacterAnimation _animation;
+
+        /// <summary>Физика прыжка и лазанья; горизонтальное движение остаётся у остальных сервисов.</summary>
+        private CharacterTraversal _traversal;
+
+        /// <summary>Отдельная механика ближнего боя с общим обработчиком попаданий.</summary>
+        private UnitMeleeAttack _meleeAttack;
 
         /// <summary>Адаптер ограниченного поворота трансформа через физическое тело.</summary>
         private Facing _facing;
@@ -170,6 +167,19 @@ namespace Game.Units
             if (_body == null) _body = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>();
             _facing = new Facing(transform, body: _body);
+            _animation = _animator != null ? new CharacterAnimation(_animator) : null;
+            // Ground probe должен исключать именно collider физического корня, а не произвольный дочерний
+            // collider из порядка обхода иерархии.
+            Collider mainCollider = GetComponent<Collider>();
+            if (mainCollider == null && _colliders != null && _colliders.Length > 0)
+                mainCollider = _colliders[0];
+            _traversal = new CharacterTraversal(
+                _body,
+                mainCollider,
+                target => _facing.RotateTowards(target, _modelYawOffset),
+                _traversalSettings);
+            _traversal.Jumped += OnTraversalJumped;
+            _meleeAttack = new UnitMeleeAttack(this, _meleeSettings);
             ConfigureBody();
         }
 
@@ -179,14 +189,12 @@ namespace Game.Units
         private void OnEnable()
         {
             ConfigureBody();
-            // Экземпляр из пула мог быть выключен посреди движения: сбрасываем параметры аниматора и
-            // процедурную походку до первого кадра новой жизни.
-            if (_animator != null)
-            {
-                _animator.SetFloat(MoveXHash, 0f);
-                _animator.SetFloat(MoveZHash, 0f);
-            }
-            _locomotion?.Reset();
+            _traversal?.Reset();
+            _meleeAttack?.Reset();
+            // Экземпляр из пула мог быть выключен посреди движения или атаки: до первого кадра новой жизни
+            // убираем старые параметры и отложенный Trigger.
+            _animation?.SetEnabled(true);
+            UpdateTraversalAnimation();
 
             if (_body == null) return;
             _body.linearVelocity = Vector3.zero;
@@ -228,6 +236,10 @@ namespace Game.Units
             // Модель Health остаётся той же после возврата в пул. Снимаем предыдущие делегаты до подписки,
             // иначе один удар мог бы вызвать несколько уведомлений.
             Unsubscribe();
+            _traversal?.Reset();
+            _meleeAttack?.Reset();
+            _meleeAttack?.Compose(weaponHitHandler);
+            _animation?.Reset();
 
             _events = events;
             _upgrades = upgrades;
@@ -271,7 +283,7 @@ namespace Game.Units
         /// <param name="worldTarget">Мировая точка, вычисленная из позиции лидера и личного смещения.</param>
         public void MoveToward(Vector3 worldTarget)
         {
-            if (_body == null) return;
+            if (_body == null || IsClimbing) return;
 
             // Здесь важна только ошибка по горизонтали: перепад высот между бойцом и лидером не должен
             // заставлять его постоянно двигаться.
@@ -304,7 +316,7 @@ namespace Game.Units
         /// <param name="worldVelocity">Желаемая скорость по XZ в единицах мира в секунду.</param>
         public void SetPlanarVelocity(Vector3 worldVelocity)
         {
-            if (_body == null) return;
+            if (_body == null || IsClimbing) return;
 
             Vector3 velocity = _body.linearVelocity;
             velocity.x = worldVelocity.x;
@@ -327,8 +339,37 @@ namespace Game.Units
                 FireRequested = false;
                 HasAimPoint = false;
                 AimDirection = Vector3.zero;
+                _traversal?.ReleaseTraversalControl();
+                _meleeAttack?.ReleaseControl();
             }
         }
+
+        /// <summary>Передаёт игроку состояние лазанья, чтобы горизонтальный ввод не боролся с kinematic-телом.</summary>
+        public bool IsClimbing => _traversal != null && _traversal.IsClimbing;
+
+        /// <summary>Есть ли подтверждённый физикой контакт с подходящей поверхностью.</summary>
+        public bool IsGrounded => _traversal != null && _traversal.IsGrounded;
+
+        /// <summary>Находится ли Animator в melee-состоянии или во входящем переходе к нему.</summary>
+        public bool IsMeleeAnimationPlaying => _animation != null && _animation.IsMeleeAttackPlaying;
+
+        /// <inheritdoc/>
+        public void SetTraversalInput(bool jumpHeld, bool interactHeld, float climbAxis)
+        {
+            if (IsAlive) _traversal?.SetInput(jumpHeld, interactHeld, climbAxis);
+        }
+
+        /// <inheritdoc/>
+        public void ReleaseTraversalControl() => _traversal?.ReleaseControl();
+
+        /// <inheritdoc/>
+        public void SetMeleeInput(bool held)
+        {
+            if (IsAlive) _meleeAttack?.SetInput(held);
+        }
+
+        /// <inheritdoc/>
+        public void ReleaseMeleeControl() => _meleeAttack?.ReleaseControl();
 
         /// <summary>Задаёт мировую точку и направление прицела для ручной стрельбы.</summary>
         /// <param name="worldPoint">Точка под прицелом или на продолжении луча прицела.</param>
@@ -408,6 +449,32 @@ namespace Game.Units
         /// <param name="amount">Запрошенная потеря HP до ограничения остатком здоровья.</param>
         public void TakeDamage(float amount) => _health.TakeDamage(amount);
 
+        /// <summary>Направление видимой модели в плоскости XZ с учётом её сериализованной поправки yaw.</summary>
+        public Vector3 ViewForward
+        {
+            get
+            {
+                // Управляемый лидер уже повернут к точке, разрешённой после обновления камеры. Берём ту же
+                // горизонталь для melee и blend tree, а не независимую ось ствола скелетной модели.
+                Vector3 forward = IsPlayerControlled && HasAimPoint
+                    ? AimPoint - transform.position
+                    : Quaternion.Euler(0f, -_modelYawOffset, 0f) * transform.forward;
+                forward.y = 0f;
+                if (forward.sqrMagnitude < 0.0001f)
+                {
+                    forward = transform.forward;
+                    forward.y = 0f;
+                }
+                return forward.normalized;
+            }
+        }
+
+        /// <summary>Запускает отдельный melee-клип в начале ближней атаки, а не при hitscan-выстреле.</summary>
+        public void NotifyMeleeAttack() => _animation?.PlayMeleeAttack();
+
+        /// <summary>Вызывается AnimationEvent импортированного Standing Melee Attack Downward.</summary>
+        public void OnMeleeImpact() => _meleeAttack?.Impact();
+
         /// <summary>Поворачивает бойца на один шаг к цели с поправкой на ориентацию модели.</summary>
         /// <param name="worldPosition">Мировые координаты противника, выбранного последним поиском.</param>
         public void FaceTowards(Vector3 worldPosition) => _facing.RotateTowards(worldPosition, _modelYawOffset);
@@ -416,48 +483,67 @@ namespace Game.Units
         public void ResetFacing() => _facing.SetYaw(_idleYaw);
 
         /// <summary>
-        /// Раскладывает фактическую скорость тела на продольную и поперечную составляющие относительно
-        /// взгляда модели. Animator получает поперечную для выбора стрейфа, походка — продольную для шага
-        /// вперёд или назад. Визуал отражает движение и лидера, и ведомых независимо от источника команды.
+        /// Выполняет вертикальную физику после команд GameLoop. Порядок 100 гарантирует, что PlayerMovement
+        /// и следование уже записали горизонтальную скорость текущего шага.
+        /// </summary>
+        private void FixedUpdate()
+        {
+            if (!IsAlive) return;
+            _traversal?.Tick(Time.fixedDeltaTime);
+            UpdateTraversalAnimation();
+            _meleeAttack?.Tick(Time.fixedDeltaTime);
+        }
+
+        /// <summary>Передаёт актуальное вертикальное состояние в Animator без управления им из физики.</summary>
+        private void UpdateTraversalAnimation()
+        {
+            if (_animation == null || _traversal == null) return;
+            _animation.SetTraversal(
+                _traversal.IsGrounded,
+                _traversal.IsClimbing,
+                _traversal.ClimbAxis,
+                _traversal.VerticalSpeed);
+        }
+
+        /// <summary>Запускает клип прыжка только после успешного импульса, а не по нажатию в воздухе.</summary>
+        private void OnTraversalJumped() => _animation?.PlayJump();
+
+        /// <summary>
+        /// Раскладывает фактическую скорость тела по осям взгляда модели и передаёт их в Blend Tree.
+        /// Направление определяет вес клипов, а отношение фактической скорости к базовой — их темп.
         /// </summary>
         private void LateUpdate()
         {
-            if (_animator == null || _body == null) return;
-
-            // Кости Humanoid-аватара доступны только после инициализации Animator, поэтому походка
-            // создаётся при первом кадре и переиспользуется до конца жизни экземпляра.
-            _locomotion ??= new UnitLocomotion(_animator, _walkLegSwing, _walkKneeBend);
+            if (_animation == null || _body == null) return;
 
             Vector3 planarVelocity = _body.linearVelocity;
             planarVelocity.y = 0f;
-
             float speed = planarVelocity.magnitude;
 
-            // Мелкие колебания физики в покое не должны переключать анимацию ходьбы. Обнуляется только
-            // аргумент аниматора, реальная скорость тела не меняется.
+            // Мелкие колебания физики в покое не должны переключать анимацию. Меняется только аргумент
+            // Animator, реальная скорость тела остаётся неприкосновенной.
             if (speed < 0.1f)
             {
-                speed = 0f;
-                planarVelocity = Vector3.zero;
+                _animation.SetLocomotion(Vector2.zero);
+                return;
             }
 
-            // Направление берётся у самой модели: у префаба есть поправка _modelYawOffset, из-за которой
-            // forward корня не совпадает со взглядом персонажа.
-            Vector3 forward = _locomotion != null ? _locomotion.Forward : transform.forward;
-            forward.y = 0f;
-            if (forward.sqrMagnitude < 0.0001f) forward = transform.forward;
-            forward.Normalize();
+            // Facing поворачивает корень на _modelYawOffset относительно направления взгляда. Снимаем ту же
+            // поправку, чтобы moveX/moveZ были выражены именно в осях видимой модели, а не её физического корня.
+            Vector3 forward = ViewForward;
 
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float reference = Mathf.Max(0.01f, _currentMoveSpeed);
-            float forwardSpeed = Vector3.Dot(planarVelocity, forward) / reference;
-            float sideSpeed = Vector3.Dot(planarVelocity, right) / reference;
+            var move = new Vector2(
+                Vector3.Dot(planarVelocity, right) / reference,
+                Vector3.Dot(planarVelocity, forward) / reference);
 
-            _animator.SetFloat(MoveXHash, Mathf.Clamp(sideSpeed, -1f, 1f));
-            _animator.SetFloat(MoveZHash, Mathf.Clamp(forwardSpeed, -1f, 1f));
-
-            // Запись костей идёт после вычисления Animator и перед отрисовкой кадра.
-            _locomotion?.Tick(Time.deltaTime, forwardSpeed, sideSpeed);
+            // До базовой скорости magnitude задаёт долю walk в Blend Tree. Выше базовой вектор нормализуется,
+            // а speedParameter ускоряет клип один раз; дополнительный timeScale в детях дерева не нужен.
+            float speedRatio = move.magnitude;
+            if (speedRatio > 1f) move /= speedRatio;
+            float playbackSpeed = speedRatio > 1f ? Mathf.Clamp(speedRatio, 1f, 2f) : 1f;
+            _animation.SetLocomotion(move, playbackSpeed);
         }
 
         /// <summary>Передаёт на шину снимок абсолютных значений HP после изменения модели.</summary>
@@ -473,8 +559,20 @@ namespace Game.Units
         /// <param name="health">Модель с исчерпанным запасом HP, вызвавшая уведомление.</param>
         private void OnDied(Health health) => _events?.Publish(new UnitDiedEvent(this));
 
-        /// <summary>Отключает реакции на собственную модель при возврате в пул или выключении объекта.</summary>
-        private void OnDisable() => Unsubscribe();
+        /// <summary>Отключает анимацию и реакции на собственную модель при возврате в пул.</summary>
+        private void OnDisable()
+        {
+            _traversal?.Reset();
+            _meleeAttack?.Reset();
+            _animation?.SetEnabled(false);
+            Unsubscribe();
+        }
+
+        /// <summary>Снимает единственную подписку на событие прыжка при уничтожении префаба.</summary>
+        private void OnDestroy()
+        {
+            if (_traversal != null) _traversal.Jumped -= OnTraversalJumped;
+        }
 
         /// <summary>
         /// Снимает три локальные подписки, не изменяя здоровье и не публикуя события жизненного цикла.

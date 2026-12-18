@@ -99,5 +99,35 @@ namespace Game.Player
                 return mouse != null && mouse.leftButton.isPressed;
             }
         }
+
+        /// <summary>Прыжок назначается на Space, как и действие Jump в InputSystem_Actions.</summary>
+        public bool JumpHeld
+        {
+            get
+            {
+                var kb = Keyboard.current;
+                return kb != null && kb.spaceKey.isPressed;
+            }
+        }
+
+        /// <summary>Взаимодействие с лестницей назначается на E, как действие Interact в input asset.</summary>
+        public bool InteractHeld
+        {
+            get
+            {
+                var kb = Keyboard.current;
+                return kb != null && kb.eKey.isPressed;
+            }
+        }
+
+        /// <summary>Ближний бой разделён с огнём: Enter, а левая кнопка мыши остаётся за UnitWeapon.</summary>
+        public bool MeleeHeld
+        {
+            get
+            {
+                var kb = Keyboard.current;
+                return kb != null && kb.enterKey.isPressed;
+            }
+        }
     }
 }
