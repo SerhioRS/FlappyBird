@@ -1232,8 +1232,8 @@ MonoBehaviour:
   _body: {fileID: 8033444576030875637}
   _healthBarPrefab: {fileID: 3810819985101240109, guid: 9e9deab2c63898d46ae3515acd7d9c81, type: 3}
   _animator: {fileID: 3073228570780411496}
-  _attackRange: 0.6
-  _attackInterval: 1
+  _attackRange: 0.9
+  _attackInterval: 0.9
 --- !u!1 &8778635837214251455
 GameObject:
   m_ObjectHideFlags: 0

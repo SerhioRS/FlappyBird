@@ -22,10 +22,13 @@ namespace Game.Enemies
     /// </remarks>
     public sealed class EnemyService : MonoBehaviour
     {
+        /// <summary>Минимальная задержка появления после ускорения частоты уровнем сложности.</summary>
+        private const float MinSpawnInterval = 0.4f;
+
         /// <summary>Шаблон противника и источник радиуса первоначального поиска бойца.</summary>
         [SerializeField] private Enemy _enemyPrefab;
 
-        /// <summary>Фиксированное время между появлениями, в игровых секундах. Уровень его не меняет.</summary>
+        /// <summary>Базовое время между появлениями в игровых секундах; сокращается множителем сложности.</summary>
         [SerializeField, Min(0.1f)] private float _interval = 0.6f;
 
         /// <summary>Максимальное случайное смещение от позиции сервиса в обе стороны по мировой оси Z.</summary>
@@ -116,7 +119,7 @@ namespace Game.Enemies
         /// </summary>
         public void StopSpawning() => _spawning = false;
 
-        /// <summary>Интервал между появлениями в секундах; используется инспектором для расчётных полей.</summary>
+        /// <summary>Базовый интервал между появлениями в секундах; итоговый зависит от уровня сложности.</summary>
         public float SpawnInterval => _interval;
 
         /// <summary>Сколько противников этого спавнера сейчас участвует в симуляции.</summary>
@@ -124,6 +127,15 @@ namespace Game.Enemies
 
         /// <summary>Уровень, с которым появятся следующие противники этого спавнера.</summary>
         public int CurrentEnemyLevel => _currentEnemyLevel;
+
+        /// <summary>
+        /// Синхронизирует уровень будущих противников с сохранённым прогрессом при загрузке сцены.
+        /// </summary>
+        /// <param name="playerLevel">Сохранённый абсолютный уровень игрока, не меньше первого.</param>
+        public void SetStartingLevel(int playerLevel)
+        {
+            _currentEnemyLevel = Mathf.Max(1, playerLevel);
+        }
 
         /// <summary>Накапливается ли сейчас кадровый таймер появления.</summary>
         public bool IsSpawning => _spawning;
@@ -142,9 +154,9 @@ namespace Game.Enemies
         /// </param>
         private void OnLevelUp(LevelUpEvent e)
         {
-            // Для целочисленного Random.Range верхняя граница исключена: добавится 0, 1, 2 или 3. Случайный
-            // шаг выбирается здесь, а не на каждого врага при Spawn.
-            _currentEnemyLevel =  Mathf.Max(1, e.NewLevel + UnityEngine.Random.Range(0, 15));
+            // Для целочисленного Random.Range верхняя граница исключена: добавится 0 или 1. Небольшой
+            // разброс сохраняет давление, но не подбрасывает уровень врага на десятки ступеней.
+            _currentEnemyLevel = Mathf.Max(1, e.NewLevel + UnityEngine.Random.Range(0, 2));
         }
 
         /// <summary>При работающем расписании выдаёт не больше одного врага за кадр.</summary>
@@ -153,10 +165,13 @@ namespace Game.Enemies
         {
             if (!_spawning) return;
 
-            // Интервал берётся прямо из сцены, без GetSpawnIntervalMultiplier. При превышении порога
-            // остаток не переносится на следующий цикл.
+            // Базовый интервал из сцены сокращается уровнем сложности, но не ниже минимального порога.
+            // При превышении порога остаток не переносится на следующий цикл.
+            float interval = _diffConf != null
+                ? Mathf.Max(MinSpawnInterval, _interval * _diffConf.GetSpawnIntervalMultiplier(_currentEnemyLevel))
+                : _interval;
             _timer += deltaTime;
-            if (_timer < _interval) return;
+            if (_timer < interval) return;
 
             _timer = 0f;
             Spawn();

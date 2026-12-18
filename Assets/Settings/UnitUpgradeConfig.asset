@@ -15,8 +15,8 @@ MonoBehaviour:
   BaseCritChance: 0.05
   BaseCritMultiplier: 1.5
   DamageIncrementPerLevel: 0.1
-  FireRateIncrementPerLevel: 0.01
-  MoveSpeedIncrementPerLevel: 0.05
-  MoneyMultiplierIncrementPerLevel: 2223
-  CritChanceIncrementPerLevel: 0.3
-  CritDamageIncrementPerLevel: 0.2
+  FireRateIncrementPerLevel: 0.03
+  MoveSpeedIncrementPerLevel: 0.04
+  MoneyMultiplierIncrementPerLevel: 0.08
+  CritChanceIncrementPerLevel: 0.005
+  CritDamageIncrementPerLevel: 0.04

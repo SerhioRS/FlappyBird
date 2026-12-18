@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa287287a53141a40afc1f38c520b54f, type: 3}
   m_Name: DifficultyConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.DiffficultyConfig
-  DamageIncrementPerLevel: 0.1
-  SpeedIncrementPerLevel: 0.07
-  SpawnRateIncrementPerLevel: 0.1
-  HealthIncreasePerLevel: 0.3
-  RewardIncreasePerLevel: 2
+  DamageIncrementPerLevel: 0.12
+  SpeedIncrementPerLevel: 0.05
+  SpawnRateIncrementPerLevel: 0.08
+  HealthIncreasePerLevel: 0.18
+  RewardIncreasePerLevel: 0.15

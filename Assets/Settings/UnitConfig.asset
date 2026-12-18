@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb24cfde8dd8a724bad513ecc623b761, type: 3}
   m_Name: UnitConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.UnitConfig
-  <HitPoints>k__BackingField: 30
+  <HitPoints>k__BackingField: 40
   <UnitRadius>k__BackingField: 0.4
   <SearchRadius>k__BackingField: 0.6
   <PlacementAttempts>k__BackingField: 30
-  <FindEnemyRadius>k__BackingField: 18
+  <FindEnemyRadius>k__BackingField: 16
   <MaxSearchRadius>k__BackingField: 1.5
-  <MoveSpeed>k__BackingField: 3
+  <MoveSpeed>k__BackingField: 3.2

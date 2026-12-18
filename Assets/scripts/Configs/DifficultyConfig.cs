@@ -13,26 +13,26 @@ namespace Game.Configs
         /// <summary>Прибавка к множителю контактного урона за уровень выше первого.</summary>
         [Header("Scaling per level (0.1 = +10%)")]
         [Tooltip("Доля базового урона атаки за уровень врага сверх первого. При 0.1 враг третьего уровня наносит 120% базового урона.")]
-        public float DamageIncrementPerLevel = 0.10f;
+        public float DamageIncrementPerLevel = 0.12f;
 
         /// <summary>Прирост множителя скорости перемещения и воспроизведения анимации.</summary>
         [Tooltip("Прибавка к множителю движения и скорости Animator за уровень врага. 0.3 даёт +30% базовой скорости, не меняя интервал атак.")]
         public float SpeedIncrementPerLevel = 0.05f;
         
         /// <summary>
-        /// Коэффициент роста частоты для <see cref="GetSpawnIntervalMultiplier"/>. В таймере
-        /// <c>EnemyService</c> не используется.
+        /// Коэффициент роста частоты для <see cref="GetSpawnIntervalMultiplier"/>. Используется таймером
+        /// <c>EnemyService</c> поверх базового интервала из сцены.
         /// </summary>
-        [Tooltip("Прирост частоты за уровень для расчёта обратного множителя интервала. Сейчас EnemyService использует фиксированный Interval из сцены.")]
-        public float SpawnRateIncrementPerLevel = 0.1f;
+        [Tooltip("Прирост частоты за уровень для расчёта обратного множителя интервала. EnemyService умножает на него базовый Interval и ограничивает задержку снизу 0.4 с.")]
+        public float SpawnRateIncrementPerLevel = 0.08f;
 
         /// <summary>Прибавка к множителю начального и максимального здоровья нового врага.</summary>
         [Tooltip("Доля базового запаса HP за уровень врага сверх первого. Например, 0.6 даёт 160% HP на втором уровне. Не меняет уже созданных врагов.")]
-        public float HealthIncreasePerLevel  = 0.05f;
+        public float HealthIncreasePerLevel  = 0.18f;
 
         /// <summary>Общий прирост денежных наград и опыта до округления и бонуса кошелька.</summary>
         [Tooltip("Доля базовой награды за уровень врага: 0.2 добавляет 20% монет и опыта. Множитель денег игрока применяется отдельно.")]
-         public float RewardIncreasePerLevel = 0.20f;
+         public float RewardIncreasePerLevel = 0.15f;
 
         /// <summary>Масштабирует базовый урон одной атаки, а не её частоту.</summary>
         /// <param name="level">Уровень создаваемого врага, начиная с 1.</param>

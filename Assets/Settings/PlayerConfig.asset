@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c9ffb2a3838598f40b29f8b95581cb91, type: 3}
   m_Name: PlayerConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Configs.PlayerConfig
-  <MoveSpeed>k__BackingField: 3
-  <MaxUnits>k__BackingField: 7
+  <MoveSpeed>k__BackingField: 3.2
+  <SprintMultiplier>k__BackingField: 1.65
+  <MaxUnits>k__BackingField: 6

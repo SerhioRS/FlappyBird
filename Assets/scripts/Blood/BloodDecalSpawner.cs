@@ -19,7 +19,7 @@ namespace Game.Blood
     public sealed class BloodDecalSpawner : MonoBehaviour
     {
         /// <summary>Сдвиг от поверхности по нормали в единицах мира для уменьшения мерцания при отрисовке.</summary>
-        private const float SurfaceOffset = 0.012f;
+        private const float SurfaceOffset = 0.05f;
         /// <summary>Сколько пятен разрешено выдать за один кадр.</summary>
         private const int MaxDecalsPerFrame = 24;
         /// <summary>Высота, с которой ищется пол под точкой попадания или гибели.</summary>

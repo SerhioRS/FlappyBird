@@ -126,10 +126,9 @@ namespace Game.UI.GameOverUIController
                 _wallet.Money, 
                 _upgrades.ShopDamageBonus, 
                 _upgrades.ShopFireRateBonus,
-                // Для урона и скорострельности выше переданы только бонусы магазина. Здесь же передаются
-                // итоговые криты, хотя загрузка прибавит их к базе как бонусы.
-                _upgrades.CritChance,
-                _upgrades.CritMultiplier
+                // Передаём только покупные добавки критов: база и уровневый бонус будут рассчитаны заново.
+                _upgrades.ShopCritChanceBonus,
+                _upgrades.ShopCritDamageBonus
             );
 
             // После загрузки новый GameBootstrap восстановит значения и создаст первый отряд заново.

@@ -334,16 +334,13 @@ namespace Game.Bootstrap
 
             // Аргументы цен идут в порядке BasePrice, startPrice. Первая реальная цена берётся из
             // сохранения или из второго числа, а не из BasePrice. Id входит в ключ сохранения.
-            _shopService.Register(new ShopItem(1, "Солдат", 25, 25,new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
-            _shopService.Register(new ShopItem(2, "Урон +10%", 10, 10,  new DamageUpgrade(_upgrades, 0.1f)));
-            // Надпись товара и его эффект задаются отдельно: в расчёт попадает именно прибавка 0.0004, а не
-            // процент из текста карточки.
-            _shopService.Register(new ShopItem(3, "Скорострельность +10%", 50, 50, new FirerateUpgrade(_upgrades, 0.1f)));
-            // Шанс увеличивается на 5 процентных пунктов, а множитель критического урона — на 0.25. Это
-            // разные параметры, не общий процентный множитель.
-            _shopService.Register(new ShopItem(4, "Шанс крита +1%", 5, 5, new CritChanceUpgrade(_upgrades, 0.01f)));
-            
-            _shopService.Register(new ShopItem(5, "Крит. урон +25%", 15, 15, new CritDamageUpgrade(_upgrades, 0.25f)));
+            _shopService.Register(new ShopItem(1, "Солдат", 100, 100, new SpawnUnitUpgrade(_unitService, _unitSpawnPoint)));
+            _shopService.Register(new ShopItem(2, "Урон +10%", 80, 80, new DamageUpgrade(_upgrades, 0.1f)));
+            // Скорострельность уменьшает задержку между выстрелами на 0.06 с, а не умножает её на процент.
+            _shopService.Register(new ShopItem(3, "Скорострельность +0.06с", 120, 120, new FirerateUpgrade(_upgrades, 0.06f)));
+            // Шанс растёт на 1 процентный пункт, а критический множитель — на 0.25 абсолютно.
+            _shopService.Register(new ShopItem(4, "Шанс крита +1%", 60, 60, new CritChanceUpgrade(_upgrades, 0.01f)));
+            _shopService.Register(new ShopItem(5, "Крит. урон +25%", 90, 90, new CritDamageUpgrade(_upgrades, 0.25f)));
 
             // Список товаров должен быть заполнен заранее: Compose сразу создаёт карточки. Первый боец
             // появится только в ComposeUnits.
@@ -435,6 +432,8 @@ namespace Game.Bootstrap
         private void ComposeEnemies()
         {
             _enemyService.Compose(_events, _gameLoop, _entities, _cameras, new HealthBarFactory(_events));
+            // Сохранённый уровень игрока должен сразу задавать уровень новых врагов после перезапуска.
+            _enemyService.SetStartingLevel(SaveService.GetLevel());
             // Команда только поднимает флаг. Первый экземпляр появится, когда OnTick накопит заданный в
             // сцене интервал.
             _enemyService.StartSpawning();

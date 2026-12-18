@@ -74,6 +74,12 @@ namespace Game.Upgrades
         /// <summary>Только приобретённая часть скорострельности, которую записывает экран перезапуска.</summary>
         public float ShopFireRateBonus => _shopFireRateBonus;
 
+        /// <summary>Только приобретённая часть шанса крита для сохранения без повторного учёта базы.</summary>
+        public float ShopCritChanceBonus => _shopCritChanceBonus;
+
+        /// <summary>Только приобретённая часть критического множителя для сохранения без учёта базы.</summary>
+        public float ShopCritDamageBonus => _shopCritDamageBonus;
+
 
         /// <summary>Читает исходные параметры критов до применения уровня и загрузки покупок.</summary>
         /// <param name="config">Конфиг отряда. При <c>null</c> уже имеющиеся значения остаются без изменений.</param>
