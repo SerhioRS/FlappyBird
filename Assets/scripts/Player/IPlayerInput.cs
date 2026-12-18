@@ -21,8 +21,11 @@ namespace Game.Player
         /// <summary>Запрос ускорения: Shift вместе с движением вперёд.</summary>
         bool Sprint { get; }
 
-        /// <summary>Удерживается ли кнопка вращения камеры (правая кнопка мыши).</summary>
-        bool CameraLookHeld { get; }
+        /// <summary>
+        /// Удерживается ли правая кнопка мыши: вход в прицел, вращение камеры мышью и стрельба по
+        /// центральному прицелу.
+        /// </summary>
+        bool AimHeld { get; }
 
         /// <summary>Смещение колеса мыши за текущий кадр для изменения дистанции камеры.</summary>
         float ZoomDelta { get; }

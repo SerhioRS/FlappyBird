@@ -62,10 +62,16 @@ namespace Game.Units
             Unit leader = _units != null ? _units.MainUnit : null;
             for (int i = 0; i < units.Count; i++)
             {
-                // Лидер целится курсором мыши через LeaderAimController; автонаведение не должно
-                // перебивать его поворот.
-                if (units[i] == leader) continue;
-                Aim(units[i], enemies);
+                // Управляемый боец целится только вводом игрока через LeaderAimController; автонаведение
+                // не должно перебивать его поворот и выставлять флаг цели.
+                Unit unit = units[i];
+                if (unit == null) continue;
+                if (unit == leader || unit.IsPlayerControlled)
+                {
+                    unit.HasTarget = false;
+                    continue;
+                }
+                Aim(unit, enemies);
             }
         }
 

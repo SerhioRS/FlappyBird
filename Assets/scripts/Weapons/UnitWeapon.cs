@@ -124,11 +124,24 @@ namespace Game.Weapons
             Vector3 origin = _muzzle.position;
             Vector3 direction = _muzzle.forward;
 
-            // Ручной прицел направляет луч из дула прямо в точку под курсором.
-            if (_unit != null && _unit.IsPlayerControlled && _unit.HasAimPoint)
+            // Ручной прицел направляет луч из дула прямо в точку под курсором или перекрестием. Для
+            // управляемого бойца направление модели оружия не используется даже как запасное: у скелетной
+            // модели ствол может быть развёрнут вверх, и выстрел ушёл бы мимо прицела.
+            if (_unit != null && _unit.IsPlayerControlled)
             {
                 Vector3 toAim = _unit.AimPoint - origin;
-                if (toAim.sqrMagnitude > 0.0001f) direction = toAim.normalized;
+                if (_unit.HasAimPoint && toAim.sqrMagnitude > 0.0001f)
+                {
+                    direction = toAim.normalized;
+                }
+                else if (_unit.AimDirection.sqrMagnitude > 0.0001f)
+                {
+                    direction = _unit.AimDirection.normalized;
+                }
+                else if (_unit.transform.forward.sqrMagnitude > 0.0001f)
+                {
+                    direction = _unit.transform.forward.normalized;
+                }
             }
 
             // Если ни одно пересечение не будет принято, трассер визуально уходит на полную дистанцию.

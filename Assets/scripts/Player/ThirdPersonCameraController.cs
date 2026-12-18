@@ -22,10 +22,30 @@ namespace Game.Player
         /// <summary>Минимальное расстояние от опорной точки при столкновении камеры с геометрией.</summary>
         private const float MinCollisionDistance = 0.9f;
 
+        /// <summary>Угол обзора в режиме прицеливания по правой кнопке мыши.</summary>
+        private const float AimFieldOfView = 40f;
+
+        /// <summary>Боковое смещение опорной точки взгляда в режиме прицеливания, чтобы лидер не закрывал прицел.</summary>
+        private const float AimShoulderOffset = 0.72f;
+
+        /// <summary>Скорость плавного перехода в прицел и обратно в единицах доли за секунду.</summary>
+        private const float AimBlendSpeed = 12f;
+
+        /// <summary>
+        /// Сколько первых кадров после входа в прицел не читать смещение мыши. Блокировка курсора может
+        /// сгенерировать большой скачок дельты при переносе указателя в центр экрана.
+        /// </summary>
+        private const int AimLookGraceFrames = 3;
+
+        /// <summary>Предохранительный предел дельты мыши за кадр в пикселях от случайного скачка ввода.</summary>
+        private const float MaxLookDeltaPerFrame = 350f;
+
         /// <summary>Буфер физических пересечений для предотвращения прохода камеры сквозь стены.</summary>
         private readonly RaycastHit[] _hits = new RaycastHit[16];
 
         private readonly Transform _camera;
+        private readonly Camera _cameraComponent;
+        private readonly float _baseFieldOfView;
         private readonly IPlayerInput _input;
 
         private readonly float _pivotHeight;
@@ -37,6 +57,9 @@ namespace Game.Player
         private float _yaw;
         private float _pitch = 32f;
         private float _distance = 6.5f;
+        private float _aimBlend;
+        private bool _wasAiming;
+        private int _aimLookGraceFrames;
 
         /// <summary>Текущий угол камеры вокруг вертикали в градусах.</summary>
         public float Yaw => _yaw;
@@ -57,6 +80,8 @@ namespace Game.Player
             float smoothTime = 0.07f)
         {
             _camera = camera;
+            _cameraComponent = camera != null ? camera.GetComponent<Camera>() : null;
+            _baseFieldOfView = _cameraComponent != null ? _cameraComponent.fieldOfView : 60f;
             _input = input;
             _pivotHeight = pivotHeight;
             _shoulderOffset = shoulderOffset;
@@ -87,13 +112,33 @@ namespace Game.Player
         {
             if (_camera == null || target == null) return;
 
+            bool aiming = _input != null && _input.AimHeld;
+            if (aiming && !_wasAiming) _aimLookGraceFrames = AimLookGraceFrames;
+            if (!aiming) _aimLookGraceFrames = 0;
+            _wasAiming = aiming;
+
             if (_input != null)
             {
-                if (_input.CameraLookHeld)
+                // Правая кнопка мыши одновременно вводит в прицел и разрешает вращение камеры мышью.
+                // Первые кадры после блокировки курсора пропускаем: перенос указателя в центр экрана
+                // иначе превращается в рывок камеры вверх или вниз.
+                if (aiming)
                 {
-                    Vector2 look = _input.LookDelta;
-                    _yaw += look.x * _lookSensitivity;
-                    _pitch = Mathf.Clamp(_pitch - look.y * _lookSensitivity, MinPitch, MaxPitch);
+                    if (_aimLookGraceFrames > 0)
+                    {
+                        _aimLookGraceFrames--;
+                    }
+                    else
+                    {
+                        Vector2 look = _input.LookDelta;
+                        // Скачок больше предела считаем артефактом захвата курсора и кадр не применяем:
+                        // даже один такой рывок поднимает камеру в небо.
+                        if (look.sqrMagnitude <= MaxLookDeltaPerFrame * MaxLookDeltaPerFrame)
+                        {
+                            _yaw += look.x * _lookSensitivity;
+                            _pitch = Mathf.Clamp(_pitch - look.y * _lookSensitivity, MinPitch, MaxPitch);
+                        }
+                    }
                 }
 
                 float zoom = _input.ZoomDelta;
@@ -103,18 +148,30 @@ namespace Game.Player
                 }
             }
 
+            _aimBlend = Mathf.MoveTowards(_aimBlend, aiming ? 1f : 0f, AimBlendSpeed * deltaTime);
+
             Vector3 pivot = target.position + Vector3.up * _pivotHeight;
             Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
-            Vector3 offset = orbit * new Vector3(_shoulderOffset, 0f, -_distance);
+            float shoulder = Mathf.Lerp(_shoulderOffset, AimShoulderOffset, _aimBlend);
+            float distance = Mathf.Lerp(_distance, Mathf.Clamp(_distance * 0.55f, 2.6f, 4.2f), _aimBlend);
+            Vector3 offset = orbit * new Vector3(shoulder, 0f, -distance);
             Vector3 desired = ResolveCollision(pivot, pivot + offset);
 
             _camera.position = Vector3.SmoothDamp(
                 _camera.position, desired, ref _followVelocity, _smoothTime, Mathf.Infinity, deltaTime);
 
-            Vector3 lookDirection = pivot - _camera.position;
+            // В прицеле точка взгляда смещается вправо вместе с камерой: лидер уходит влево от центра, а
+            // перекрестие точно совпадает с направлением луча камеры.
+            Vector3 lookTarget = pivot + orbit * Vector3.right * (shoulder * _aimBlend);
+            Vector3 lookDirection = lookTarget - _camera.position;
             if (lookDirection.sqrMagnitude > 0.0001f)
             {
                 _camera.rotation = Quaternion.LookRotation(lookDirection, Vector3.up);
+            }
+
+            if (_cameraComponent != null)
+            {
+                _cameraComponent.fieldOfView = Mathf.Lerp(_baseFieldOfView, AimFieldOfView, _aimBlend);
             }
         }
 

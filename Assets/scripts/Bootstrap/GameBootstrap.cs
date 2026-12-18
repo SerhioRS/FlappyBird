@@ -287,12 +287,12 @@ namespace Game.Bootstrap
 
         /// <summary>
         /// Создаёт контроллер прицела лидера и рантайм-подсветку управляемого бойца. Вызывается после
-        /// появления первого бойца, чтобы подписка на цикл сразу видела актуальный состав.
+        /// появления первого бойца, чтобы прицел сразу видел актуальный состав.
         /// </summary>
         private void ComposeLeaderControl()
         {
             _leaderAim = new LeaderAimController();
-            _leaderAim.Compose(_input, _gameLoop, _cameras, _unitService);
+            _leaderAim.Compose(_input, _cameras, _unitService);
             _leaderHighlight = new LeaderHighlight();
         }
 
@@ -414,6 +414,10 @@ namespace Game.Bootstrap
             // лидер, а при пустом отряде — объект игрока.
             Transform target = mainUnit != null ? mainUnit.transform : _player.transform;
             _cameraController?.Tick(target, Time.deltaTime);
+
+            // Прицел считается после камеры: луч из центра экрана использует уже обновлённый в этом кадре
+            // поворот, поэтому выстрел на следующем кадре точно соответствует видимому перекрестию.
+            _leaderAim?.Tick();
 
             // Подсветка привязана только к живому лидеру; пустой отряд скрывает её.
             _leaderHighlight?.Tick(Time.deltaTime, mainUnit != null ? mainUnit.transform : null);

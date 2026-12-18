@@ -48,8 +48,8 @@ namespace Game.Player
             }
         }
 
-        /// <summary>Вращение камеры выполняется при удержании правой кнопки мыши.</summary>
-        public bool CameraLookHeld
+        /// <summary>Прицеливание и вращение камеры выполняются при удержании правой кнопки мыши.</summary>
+        public bool AimHeld
         {
             get
             {

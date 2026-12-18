@@ -123,6 +123,12 @@ namespace Game.Units
         /// <summary>Мировая точка, в которую целится управляемый боец.</summary>
         public Vector3 AimPoint { get; private set; }
 
+        /// <summary>
+        /// Мировое направление луча прицела. Используется как запасное, если точка оказалась слишком близко
+        /// к дулу; напрямую от модели оружия управляемый боец направление не берёт.
+        /// </summary>
+        public Vector3 AimDirection { get; private set; }
+
         /// <summary>Есть ли актуальная точка прицела для ручной стрельбы.</summary>
         public bool HasAimPoint { get; private set; }
 
@@ -233,6 +239,8 @@ namespace Game.Units
             IsPlayerControlled = false;
             FireRequested = false;
             HasAimPoint = false;
+            AimPoint = Vector3.zero;
+            AimDirection = Vector3.zero;
             HasTarget = false;
 
             // Подписка выполняется до ResetTo. Поэтому его Changed уже публикует UnitHealthChangedEvent с
@@ -308,19 +316,32 @@ namespace Game.Units
         public void SetPlayerControlled(bool controlled)
         {
             IsPlayerControlled = controlled;
-            if (!controlled)
+            if (controlled)
+            {
+                // Управляемый боец не должен наследовать цель, выставленную автонаведением до назначения
+                // лидером.
+                HasTarget = false;
+            }
+            else
             {
                 FireRequested = false;
                 HasAimPoint = false;
+                AimDirection = Vector3.zero;
             }
         }
 
-        /// <summary>Задаёт мировую точку прицела для ручной стрельбы.</summary>
-        public void SetAimPoint(Vector3 worldPoint)
+        /// <summary>Задаёт мировую точку и направление прицела для ручной стрельбы.</summary>
+        /// <param name="worldPoint">Точка под прицелом или на продолжении луча прицела.</param>
+        /// <param name="worldDirection">Направление луча прицела для вырожденного случая у самого дула.</param>
+        public void SetAimPoint(Vector3 worldPoint, Vector3 worldDirection)
         {
             AimPoint = worldPoint;
+            AimDirection = worldDirection;
             HasAimPoint = true;
         }
+
+        /// <summary>Совместимая перегрузка без отдельного направления луча.</summary>
+        public void SetAimPoint(Vector3 worldPoint) => SetAimPoint(worldPoint, Vector3.zero);
 
         /// <summary>
         /// Начисляет личный опыт. При переходе уровня пересчитывает скорость и максимум HP и сообщает
