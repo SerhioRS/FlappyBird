@@ -3,6 +3,7 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Events;
 using Game.Core.Motion;
+using Game.Core.Presentation;
 using Game.Events;
 using Game.UI.HealthBar;
 using Game.Units;
@@ -34,8 +35,11 @@ namespace Game.Enemies
         /// <summary>Шаблон UI для отдельной полоски здоровья этого врага.</summary>
         [SerializeField] private GameObject _healthBarPrefab;
 
-        /// <summary>Воспроизводит движение с поправкой на скорость и отключается на время отбрасывания.</summary>
+        /// <summary>Аниматор визуальной модели; отключается на время отбрасывания и процедурной смерти.</summary>
         [SerializeField] private Animator _animator;
+
+        /// <summary>Общий адаптер локомоции и атаки; создаётся один раз для экземпляра из пула.</summary>
+        private CharacterAnimation _animation;
 
         /// <summary>Максимальная дистанция атаки в единицах мира; также порог остановки преследования.</summary>
         [SerializeField, Min(0.1f)] private float _attackRange = 1.4f;
@@ -91,7 +95,7 @@ namespace Game.Enemies
 
         /// <summary>Поправка к контактному урону уровня, с которым противник появился.</summary>
         private float _damageMultiplier = 1f;
-        /// <summary>Множитель движения и скорости анимации; интервал атаки задаётся отдельно.</summary>
+        /// <summary>Множитель движения; темп локомоции вычисляется из фактической скорости тела.</summary>
         private float _speedMultiplier = 1f;
         /// <summary>Общий коэффициент награды за этого врага до бонусов игрока.</summary>
         private float _rewardMultiplier = 1f;
@@ -114,6 +118,11 @@ namespace Game.Enemies
         private Collider[] _colliders;
         /// <summary>Ссылка для явной остановки периодических атак перед новой выдачей или отключением.</summary>
         private Coroutine _attackCoroutine;
+
+        /// <summary>Цель текущей bite-атаки; урон применяется только её AnimationEvent.</summary>
+        private Unit _pendingBiteTarget;
+        private bool _bitePending;
+        private float _biteAge;
 
         /// <summary>Рендереры модели, которым на время попадания подменяется базовый цвет.</summary>
         private Renderer[] _flashRenderers;
@@ -173,6 +182,7 @@ namespace Game.Enemies
             _flashRenderers = GetComponentsInChildren<Renderer>();
             _flashBlock = new MaterialPropertyBlock();
             _facing = new Facing(transform, body: _body);
+            _animation = _animator != null ? new CharacterAnimation(_animator) : null;
             _initialScale = transform.localScale;
             ConfigureBody();
         }
@@ -186,14 +196,16 @@ namespace Game.Enemies
             ConfigureBody();
             RestoreDeathTransform();
             ClearFlash();
-            if (_body == null) return;
-            // Объект из пула мог быть выключен в момент отбрасывания. Без сброса он начал бы следующую
-            // жизнь со старой скоростью или с выключенным аниматором.
-            _body.linearVelocity = Vector3.zero;
-            _body.angularVelocity = Vector3.zero;
+            CancelBite();
+            _animation?.SetEnabled(true);
             _isStaggered = false;
             _staggerTimer = 0f;
-            if (_animator != null) _animator.enabled = true;
+
+            if (_body == null) return;
+            // Объект из пула мог быть выключен в момент отбрасывания. Без сброса он начал бы следующую
+            // жизнь со старой скоростью.
+            _body.linearVelocity = Vector3.zero;
+            _body.angularVelocity = Vector3.zero;
         }
 
         /// <summary>
@@ -221,7 +233,7 @@ namespace Game.Enemies
         /// <param name="units">Реестр бойцов именно этой сцены.</param>
         /// <param name="hpMult">Множитель базового максимума здоровья.</param>
         /// <param name="dmgMult">Множитель урона за одну успешную атаку.</param>
-        /// <param name="spdMult">Коэффициент движения и темпа анимации.</param>
+        /// <param name="spdMult">Коэффициент движения; темп ходьбы следует за фактической скоростью тела.</param>
         /// <param name="rewardMult">Коэффициент монет и опыта при гибели.</param>
         /// <param name="level">Уровень противника, отображаемый над ним.</param>
         public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units, 
@@ -253,17 +265,11 @@ namespace Game.Enemies
             IgnoreCollisionsWithCurrentUnits();
             // У одного экземпляра должна быть только одна корутина атаки. Она сначала дожидается интервала,
             // поэтому ResetTo успевает установить здоровье до первой проверки.
+            CancelBite();
             if (_attackCoroutine != null) StopCoroutine(_attackCoroutine);
             _attackCoroutine = StartCoroutine(AttackRoutine());
 
             _health.ResetTo(_config.HitPoints * hpMult);
-
-            // Изменение темпа Animator — визуальное отражение множителя движения, не управление частотой
-            // атак.
-            if (_animator != null)
-            {
-                _animator.speed = _speedMultiplier;
-            }
         }
 
         /// <summary>
@@ -308,12 +314,12 @@ namespace Game.Enemies
         }
 
         /// <summary>
-        /// Через равные интервалы выбирает одного ближайшего живого бойца в пределах радиуса и передаёт ему
-        /// урон.
+        /// Через равные интервалы выбирает одного ближайшего живого бойца в пределах радиуса и запускает bite.
+        /// Фактический урон позже применяет OnBiteImpact из импортированного клипа.
         /// </summary>
         /// <remarks>
         /// Проверка независима от цели преследования и отбрасывания. При отсутствии кандидатов интервал
-        /// тратится, а не откладывается до входа в радиус.
+        /// тратится, а не откладывается до входа в радиус. Повторный интервал не перезаписывает незавершённый удар.
         /// </remarks>
         /// <returns>Корутина Unity, ожидающая очередной интервал до отключения или явной остановки.</returns>
         private IEnumerator AttackRoutine()
@@ -346,10 +352,44 @@ namespace Game.Enemies
                 }
 
                 // Списание происходит только после завершения обхода. Гибель бойца может синхронно изменить
-                // тот же реестр, из которого только что выбиралась цель.
-                if (target != null)
-                    target.TakeDamage(_config.ContactDamage * _damageMultiplier);
+                // тот же реестр, из которого только что выбиралась цель. Анимация запускается при выборе цели,
+                // а урон остаётся за impact event, чтобы не бить до контакта клипа.
+                if (target != null && !_bitePending)
+                {
+                    _pendingBiteTarget = target;
+                    _bitePending = true;
+                    _biteAge = 0f;
+                    _animation?.PlayAttack();
+                }
             }
+        }
+
+        /// <summary>Принимает единственный удар из Zombie Biting и повторно проверяет цель и дистанцию.</summary>
+        public void OnBiteImpact()
+        {
+            if (!_bitePending) return;
+            Unit target = _pendingBiteTarget;
+            CancelBite();
+            if (!IsAlive || target == null || !target.IsAlive) return;
+
+            float range = Mathf.Max(0.1f, _attackRange);
+            if ((target.transform.position - transform.position).sqrMagnitude > range * range) return;
+            target.TakeDamage(_config.ContactDamage * _damageMultiplier);
+        }
+
+        /// <summary>Сбрасывает незавершённый удар при выходе из state, смерти, stagger или возврате в пул.</summary>
+        private void CancelBite()
+        {
+            _pendingBiteTarget = null;
+            _bitePending = false;
+            _biteAge = 0f;
+        }
+
+        private void TickBite()
+        {
+            if (!_bitePending) return;
+            _biteAge += Time.deltaTime;
+            if (_biteAge >= 0.1f && (_animation == null || !_animation.IsAttackPlaying)) CancelBite();
         }
 
         /// <summary>
@@ -365,12 +405,13 @@ namespace Game.Enemies
             if (!IsAlive || _deathStarted) return;
             if (_isStaggered) return;
 
+            CancelBite();
             _isStaggered = true;
             _staggerTimer = _staggerDuration;
             
             // Отключается только аниматор. Корутина проверки атак продолжает работать, а возврат к обычному
-            // движению выполнит SetVelocity.
-            if (_animator != null) _animator.enabled = false;
+            // движению выполнит SetVelocity. Reset внутри адаптера снимает отложенную атаку.
+            _animation?.SetEnabled(false);
 
             _body.linearVelocity = Vector3.zero;
             _body.angularVelocity = Vector3.zero;
@@ -407,6 +448,7 @@ namespace Game.Enemies
         /// <summary>Уменьшает таймер вспышки и очищает блок свойств, когда она закончилась.</summary>
         private void Update()
         {
+            TickBite();
             if (!_flashActive) return;
 
             _flashTimer -= Time.deltaTime;
@@ -417,6 +459,39 @@ namespace Game.Enemies
             }
 
             ApplyFlash(_flashTimer / _flashDuration);
+        }
+
+        /// <summary>
+        /// Передаёт в Animator фактическую скорость преследования. Благодаря этому темп ходьбы растёт вместе
+        /// с уровнем врага, но глобальная скорость Animator не ускоряет отдельную анимацию атаки.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (_animation == null || _body == null || _config == null || !IsAlive || _isStaggered) return;
+
+            Vector3 planarVelocity = _body.linearVelocity;
+            planarVelocity.y = 0f;
+            float speed = planarVelocity.magnitude;
+            if (speed < 0.05f)
+            {
+                // Нулевой moveZ выбирает idle в Blend Tree; единичный темп не замораживает его на кадре.
+                _animation.SetLocomotion(Vector2.zero);
+                return;
+            }
+
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
+            forward.Normalize();
+
+            float reference = Mathf.Max(0.01f, _config.MoveSpeed * _speedMultiplier);
+            float forwardSpeed = Vector3.Dot(planarVelocity, forward) / reference;
+            float speedRatio = speed / reference;
+            var move = new Vector2(0f, Mathf.Clamp(forwardSpeed, -1f, 1f));
+            // До базовой скорости blend сам уменьшает долю walk. Выше базовой moveZ насыщается, а параметр
+            // темпа ускоряет клип один раз. Отрицательный moveZ использует reverse-walk с timeScale = -1.
+            float playbackSpeed = speedRatio > 1f ? Mathf.Clamp(speedRatio, 1f, 2f) : 1f;
+            _animation.SetLocomotion(move, playbackSpeed);
         }
 
         /// <summary>Записывает цвет вспышки во все рендереры модели одним блоком свойств.</summary>
@@ -480,6 +555,7 @@ namespace Game.Enemies
             _deathStarted = true;
 
             // Атака и полоска здоровья прекращаются сразу, независимо от длительности анимации.
+            CancelBite();
             if (_attackCoroutine != null)
             {
                 StopCoroutine(_attackCoroutine);
@@ -511,7 +587,7 @@ namespace Game.Enemies
             }
 
             // Поза последнего шага фиксируется: Animator перестаёт обновлять скелет.
-            if (_animator != null) _animator.enabled = false;
+            _animation?.SetEnabled(false);
 
             _deathRoutine = StartCoroutine(DeathRoutine(onFinished));
         }
@@ -655,8 +731,7 @@ namespace Game.Enemies
                 if (_staggerTimer <= 0f)
                 {
                     _isStaggered = false;
-                    
-                    if (_animator != null) _animator.enabled = true;
+                    _animation?.SetEnabled(true);
                     
                     transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
                     _body.angularVelocity = Vector3.zero;
@@ -730,6 +805,7 @@ namespace Game.Enemies
         /// </summary>
         private void OnDisable()
         {
+            CancelBite();
             if (_attackCoroutine != null)
             {
                 StopCoroutine(_attackCoroutine);
@@ -745,6 +821,7 @@ namespace Game.Enemies
             }
 
             ClearFlash();
+            _animation?.SetEnabled(false);
 
             // Пул мог снять полоску ещё до SetActive(false). Повторный вызов безопасен и покрывает
             // отключение объекта не через пул.

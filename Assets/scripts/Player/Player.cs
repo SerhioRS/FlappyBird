@@ -78,7 +78,14 @@ namespace Game.Player
             if (_input == null || _movement == null) return;
 
             float cameraYaw = _camera != null ? _camera.Yaw : 0f;
-            _movement.Apply(_input.Horizontal, _input.Vertical, cameraYaw, _input.Sprint);
+            _movement.Apply(
+                _input.Horizontal,
+                _input.Vertical,
+                cameraYaw,
+                _input.Sprint,
+                _input.JumpHeld,
+                _input.InteractHeld,
+                _input.MeleeHeld);
         }
 
         /// <summary>
@@ -89,10 +96,13 @@ namespace Game.Player
         {
             if (_loop != null) _loop.FixedUpdated -= OnFixedTick;
 
+            // Не оставляем зажатые команды и kinematic-лестницу в бойце после пересборки или уничтожения Player.
+            _movement?.SetBody(null);
             _loop = null;
             _input = null;
             _camera = null;
             _movement = null;
+            _movementBodyTransform = transform;
         }
 
         /// <summary>

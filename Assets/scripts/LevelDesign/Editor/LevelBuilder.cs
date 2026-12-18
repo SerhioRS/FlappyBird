@@ -58,6 +58,9 @@ namespace Game.LevelDesign.Editor
         /// <summary>Имя корневого объекта, который полностью принадлежит генератору.</summary>
         public const string RootName = "Arena";
 
+        /// <summary>Отдельный корень для проходимой лестницы; удаляется и создаётся вместе с ареной.</summary>
+        public const string LadderRootName = "Ladder - Training Platform";
+
         // Границы игровой площадки. Стены стоят сразу за ними.
         private const float MinX = -80f;
         private const float MaxX = 77f;
@@ -65,6 +68,7 @@ namespace Game.LevelDesign.Editor
         private const float MaxZ = 65f;
 
         private static readonly Vector3 PlayerSpawn = new Vector3(54f, 1.2f, 2f);
+        private static readonly Vector3 LadderPosition = new Vector3(20f, 0f, -20f);
 
         private static readonly Vector3[] SpawnZonePositions =
         {
@@ -175,6 +179,7 @@ namespace Game.LevelDesign.Editor
                 BuildPark();
                 BuildBuildings();
                 BuildPerimeter();
+                BuildTraversalCourse();
                 BuildProps();
                 BuildSpawnZoneDressing(settings.BuildSpawnZones);
 
@@ -192,11 +197,14 @@ namespace Game.LevelDesign.Editor
             }
         }
 
-        /// <summary>Удаляет корень арены, если он уже есть в сцене.</summary>
+        /// <summary>Удаляет корень арены и отдельную сгенерированную лестницу, если они уже есть в сцене.</summary>
         private static void RemoveGeneratedRoot()
         {
             GameObject root = GameObject.Find(RootName);
             if (root != null && root.transform.parent == null) Object.DestroyImmediate(root);
+
+            GameObject ladder = GameObject.Find(LadderRootName);
+            if (ladder != null && ladder.transform.parent == null) Object.DestroyImmediate(ladder);
         }
 
         /// <summary>Удаляет старую серую заготовку уровня: стены, кубы и дорогу-заглушку.</summary>
