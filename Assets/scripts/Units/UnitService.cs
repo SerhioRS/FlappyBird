@@ -103,13 +103,15 @@ namespace Game.Units
         /// <param name="upgrades">Изменяемые коэффициенты всего отряда.</param>
         /// <param name="healthBarFactory">Фабрика UI, сохраняемая сервисом.</param>
         /// <param name="cameras">Общий источник камеры для интерфейса.</param>
+        /// <param name="upgradeConfig">Конфиг роста характеристик от личного уровня бойцов.</param>
         public void Compose(
             IEventBus events,
             EntityRegistry<Unit> registry,
             IWeaponHitHandler weaponHitHandler,
             PlayerUpgrades upgrades,
             IHealthBarFactory healthBarFactory,
-            ICameraProvider cameras)
+            ICameraProvider cameras,
+            UnitUpgradeConfig upgradeConfig)
         {
             // Сначала работаем со старыми ссылками: прежние подписки и экземпляры нельзя оставлять в
             // предыдущем мире после повторного Compose.
@@ -121,6 +123,8 @@ namespace Game.Units
              _cameras = cameras;
             _healthBarFactory = healthBarFactory;
             _upgrades = upgrades;
+            // В сцене поле сервиса может быть не заполнено, поэтому берём конфиг из точки сборки.
+            if (upgradeConfig != null) _unitUpgradeConf = upgradeConfig;
             _placement = new UnitPlacement(_unitConfig, _firstSpawnOffset);
            
             // Родитель определяет иерархию объектов, но не позицию в строю: её отдельно рассчитывают при
@@ -132,6 +136,7 @@ namespace Game.Units
             // вместе с размером отряда.
             _events.Subscribe<UnitDiedEvent>(OnUnitDied);
             _events.Subscribe<LevelUpEvent>(OnLevelUp);
+            _events.Subscribe<UnitLevelUpEvent>(OnUnitLevelUp);
         }
 
         /// <summary>
@@ -141,15 +146,18 @@ namespace Game.Units
         /// <param name="e">Достигнутый абсолютный уровень, а не число уровней за одно начисление.</param>
         private void OnLevelUp(LevelUpEvent e)
         {
-            // При отсутствии конфига ApplyLevel сохранит прежние коэффициенты. Ссылка с GameBootstrap сюда
-            // автоматически не переносится.
+            // Глобальный уровень по-прежнему задаёт денежный бонус и общие расчёты магазина. Боевые
+            // характеристики каждого бойца теперь считаются от его личного уровня.
             _upgrades.ApplyLevel(e.NewLevel, _unitUpgradeConf);
-            
-            // Расчёт урона читает общие значения в момент попадания. В отличие от него, скорость движения
-            // хранится в каждом бойце и требует явного обновления.
-            for (int i = 0; i < _units.Count; i++)
+        }
+
+        /// <summary>Обновляет подпись уровня над полоской бойца после его личного повышения.</summary>
+        private void OnUnitLevelUp(UnitLevelUpEvent e)
+        {
+            if (e.Unit == null) return;
+            if (_healthBars.TryGetValue(e.Unit, out HealthBarView bar) && bar != null)
             {
-                _units[i].UpdateStats(_upgrades);
+                bar.SetLevel(e.NewLevel);
             }
         }
 
@@ -178,13 +186,47 @@ namespace Game.Units
             unit.FormationOffset = spawnPos - anchor;
             // Внутри Compose уже публикуются сообщения о здоровье и появлении. Получатель UnitSpawnedEvent
             // должен использовать бойца из события: в реестре его пока нет.
-            unit.Compose(_events, _weaponHitHandler, _upgrades);
+            unit.Compose(_events, _weaponHitHandler, _upgrades, _unitUpgradeConf);
+
+            // Полоска создаётся для каждой выдачи и показывает уровень бойца с первой секунды.
+            if (_healthBarFactory != null && _healthBarPrefab != null)
+            {
+                HealthBarView bar = _healthBarFactory.Create(
+                    _healthBarPrefab, unit.transform, unit.Health, _cameras, unit.Level);
+                if (bar != null) _healthBars[unit] = bar;
+            }
 
             // После добавления оба списка содержат один и тот же объект. Следующий вызов Spawn сразу учтёт
             // его при поиске свободной позиции.
             _units.Add(unit);
             _registry.Add(unit);
+            IgnoreCollisionsBetweenAllies(unit);
             return unit;
+        }
+
+        /// <summary>Отключает физические столкновения нового бойца с уже существующими союзниками.</summary>
+        private void IgnoreCollisionsBetweenAllies(Unit added)
+        {
+            Collider[] addedColliders = added.Colliders;
+            if (addedColliders == null) return;
+
+            for (int u = 0; u < _units.Count; u++)
+            {
+                Unit other = _units[u];
+                if (other == null || other == added) continue;
+                Collider[] otherColliders = other.Colliders;
+                if (otherColliders == null) continue;
+
+                for (int i = 0; i < addedColliders.Length; i++)
+                {
+                    if (addedColliders[i] == null) continue;
+                    for (int j = 0; j < otherColliders.Length; j++)
+                    {
+                        if (otherColliders[j] == null) continue;
+                        Physics.IgnoreCollision(addedColliders[i], otherColliders[j], true);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -248,6 +290,7 @@ namespace Game.Units
         {
             _events?.Unsubscribe<UnitDiedEvent>(OnUnitDied);
             _events?.Unsubscribe<LevelUpEvent>(OnLevelUp);
+            _events?.Unsubscribe<UnitLevelUpEvent>(OnUnitLevelUp);
 
             foreach (var bar in _healthBars.Values)
                 if (bar != null) Destroy(bar.gameObject);

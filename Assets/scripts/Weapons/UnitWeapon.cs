@@ -73,19 +73,33 @@ namespace Game.Weapons
         /// </summary>
         private void Update()
         {
-            if (_hitHandler == null || _config == null || _muzzle == null || _upgrades == null) return;
-
-            // Если найден владелец, отсутствие цели замораживает уже накопленное время. После нового
-            // захвата отсчёт продолжится с того же места. Без владельца проверка пропускается.
-            if (_unit != null && !_unit.HasTarget) return;
-
-            _timer += Time.deltaTime;
+            if (_hitHandler == null || _config == null || _muzzle == null) return;
 
             // Здесь коэффициент вычитается из интервала, а не делит его. Например, при Interval = 1,3 и
             // множителе 1 итоговая задержка равна 0,3 с. Оба ограничения снизу равны 0,01.
-            float multiplier = Mathf.Max(_upgrades.FireRateMultiplier, 0.01f);
+            float fireRateMultiplier = _unit != null
+                ? _unit.FireRateMultiplier
+                : (_upgrades != null ? _upgrades.FireRateMultiplier : 1f);
+            float multiplier = Mathf.Max(fireRateMultiplier, 0.01f);
             float actualDelay = Mathf.Max(_config.Interval - multiplier, 0.01f);
 
+            // Управляемый боец стреляет только по удержанию кнопки мыши в сторону курсора. Таймер при этом
+            // копится до готовности, чтобы первое нажатие срабатывало без дополнительной задержки.
+            if (_unit != null && _unit.IsPlayerControlled)
+            {
+                _timer = Mathf.Min(_timer + Time.deltaTime, actualDelay);
+                if (!_unit.FireRequested) return;
+                if (_timer < actualDelay) return;
+
+                _timer = 0f;
+                Fire();
+                return;
+            }
+
+            // Ведомый стреляет автоматически, пока система наведения подтверждает наличие цели.
+            if (_unit != null && !_unit.HasTarget) return;
+
+            _timer += Time.deltaTime;
             if (_timer < actualDelay) return;
 
             // Обнуляем счётчик, а не вычитаем задержку. При длинном кадре пропущенные интервалы не
@@ -110,6 +124,13 @@ namespace Game.Weapons
             Vector3 origin = _muzzle.position;
             Vector3 direction = _muzzle.forward;
 
+            // Ручной прицел направляет луч из дула прямо в точку под курсором.
+            if (_unit != null && _unit.IsPlayerControlled && _unit.HasAimPoint)
+            {
+                Vector3 toAim = _unit.AimPoint - origin;
+                if (toAim.sqrMagnitude > 0.0001f) direction = toAim.normalized;
+            }
+
             // Если ни одно пересечение не будет принято, трассер визуально уходит на полную дистанцию.
             Vector3 endPoint = origin + direction * _config.Range;
 
@@ -129,7 +150,7 @@ namespace Game.Weapons
                 {
                     if (_hits[i].collider == null) continue;
 
-                    var hit = new WeaponHit(_config.Damage, direction, in _hits[i]);
+                    var hit = new WeaponHit(_config.Damage, direction, in _hits[i], _unit);
 
                     // Отказ обработчика означает «идти дальше», например для своего бойца. Принятие уже
                     // включает все игровые последствия, а точка становится концом трассера.

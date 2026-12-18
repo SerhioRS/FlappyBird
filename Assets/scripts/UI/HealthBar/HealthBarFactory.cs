@@ -31,7 +31,7 @@ namespace Game.UI.HealthBar
         /// <returns>
         /// Готовая полоска или <c>null</c>, если нет шаблона, цели, здоровья либо требуемого компонента.
         /// </returns>
-        public HealthBarView Create(GameObject prefab, Transform target, Health health, ICameraProvider cameras)
+        public HealthBarView Create(GameObject prefab, Transform target, Health health, ICameraProvider cameras, int level = 0)
         {
             if (prefab == null || target == null || health == null) return null;
 
@@ -47,7 +47,7 @@ namespace Game.UI.HealthBar
                 return null;
             }
 
-            view.Attach(target, health, cameras, _events);
+            view.Attach(target, health, cameras, _events, level);
             return view;
         }
     }

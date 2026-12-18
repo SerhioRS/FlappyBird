@@ -1,0 +1,159 @@
+using Game.Buffs;
+using Game.Enemies;
+using Game.Units;
+using UnityEngine;
+
+namespace Game.Player
+{
+    /// <summary>
+    /// Орбитальная камера от третьего лица. Вращается правой кнопкой мыши, приближается колесом и плавно
+    /// следует за текущим лидером. Запоминает полученный при сборке угол обзора и не привязана к сцене.
+    /// </summary>
+    public sealed class ThirdPersonCameraController : ICameraYawProvider
+    {
+        /// <summary>Пределы наклона камеры по вертикали в градусах.</summary>
+        private const float MinPitch = -5f;
+        private const float MaxPitch = 68f;
+
+        /// <summary>Пределы удаления камеры от опорной точки.</summary>
+        private const float MinDistance = 3f;
+        private const float MaxDistance = 10f;
+
+        /// <summary>Минимальное расстояние от опорной точки при столкновении камеры с геометрией.</summary>
+        private const float MinCollisionDistance = 0.9f;
+
+        /// <summary>Буфер физических пересечений для предотвращения прохода камеры сквозь стены.</summary>
+        private readonly RaycastHit[] _hits = new RaycastHit[16];
+
+        private readonly Transform _camera;
+        private readonly IPlayerInput _input;
+
+        private readonly float _pivotHeight;
+        private readonly float _shoulderOffset;
+        private readonly float _lookSensitivity;
+        private readonly float _smoothTime;
+
+        private Vector3 _followVelocity;
+        private float _yaw;
+        private float _pitch = 32f;
+        private float _distance = 6.5f;
+
+        /// <summary>Текущий угол камеры вокруг вертикали в градусах.</summary>
+        public float Yaw => _yaw;
+
+        /// <summary>Создаёт контроллер для уже отсоединённой камеры и запоминает её исходный курс.</summary>
+        /// <param name="camera">Трансформ главной камеры.</param>
+        /// <param name="input">Источник мыши для вращения и приближения.</param>
+        /// <param name="pivotHeight">Высота опорной точки над позицией лидера.</param>
+        /// <param name="shoulderOffset">Боковое смещение камеры вправо от опорной точки.</param>
+        /// <param name="lookSensitivity">Градусы поворота на пиксель движения мыши.</param>
+        /// <param name="smoothTime">Время сглаживания позиции камеры.</param>
+        public ThirdPersonCameraController(
+            Transform camera,
+            IPlayerInput input,
+            float pivotHeight = 1.5f,
+            float shoulderOffset = 0.45f,
+            float lookSensitivity = 0.16f,
+            float smoothTime = 0.07f)
+        {
+            _camera = camera;
+            _input = input;
+            _pivotHeight = pivotHeight;
+            _shoulderOffset = shoulderOffset;
+            _lookSensitivity = lookSensitivity;
+            _smoothTime = smoothTime;
+
+            if (_camera != null)
+            {
+                Vector3 euler = _camera.eulerAngles;
+                _yaw = euler.y;
+
+                float initialPitch = euler.x > 180f ? euler.x - 360f : euler.x;
+                // Старая камера сцены смотрела почти сверху вниз. Для третьего лица такой наклон слишком
+                // крутой, поэтому вне рабочего диапазона берём комфортное значение по умолчанию.
+                _pitch = initialPitch >= 10f && initialPitch <= 60f
+                    ? initialPitch
+                    : 32f;
+            }
+        }
+
+        /// <summary>
+        /// Применяет ввод обзора, вычисляет желаемую позицию за спиной цели, корректирует её по препятствиям
+        /// и плавно переносит камеру.
+        /// </summary>
+        /// <param name="target">Текущий лидер либо объект игрока при пустом отряде.</param>
+        /// <param name="deltaTime">Длительность кадра в секундах.</param>
+        public void Tick(Transform target, float deltaTime)
+        {
+            if (_camera == null || target == null) return;
+
+            if (_input != null)
+            {
+                if (_input.CameraLookHeld)
+                {
+                    Vector2 look = _input.LookDelta;
+                    _yaw += look.x * _lookSensitivity;
+                    _pitch = Mathf.Clamp(_pitch - look.y * _lookSensitivity, MinPitch, MaxPitch);
+                }
+
+                float zoom = _input.ZoomDelta;
+                if (Mathf.Abs(zoom) > 0.001f)
+                {
+                    _distance = Mathf.Clamp(_distance - zoom * 0.01f, MinDistance, MaxDistance);
+                }
+            }
+
+            Vector3 pivot = target.position + Vector3.up * _pivotHeight;
+            Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
+            Vector3 offset = orbit * new Vector3(_shoulderOffset, 0f, -_distance);
+            Vector3 desired = ResolveCollision(pivot, pivot + offset);
+
+            _camera.position = Vector3.SmoothDamp(
+                _camera.position, desired, ref _followVelocity, _smoothTime, Mathf.Infinity, deltaTime);
+
+            Vector3 lookDirection = pivot - _camera.position;
+            if (lookDirection.sqrMagnitude > 0.0001f)
+            {
+                _camera.rotation = Quaternion.LookRotation(lookDirection, Vector3.up);
+            }
+        }
+
+        /// <summary>
+        /// Сокращает дистанцию, если на пути от опорной точки к камере есть геометрия. Бойцы, противники и
+        /// бонусы не считаются препятствиями.
+        /// </summary>
+        private Vector3 ResolveCollision(Vector3 pivot, Vector3 desired)
+        {
+            Vector3 direction = desired - pivot;
+            float distance = direction.magnitude;
+            if (distance < 0.001f) return desired;
+            direction /= distance;
+
+            int count = Physics.RaycastNonAlloc(
+                pivot, direction, _hits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+            float nearest = distance;
+            for (int i = 0; i < count; i++)
+            {
+                Collider collider = _hits[i].collider;
+                if (collider == null || IsCharacterCollider(collider)) continue;
+                if (_hits[i].distance < nearest) nearest = _hits[i].distance;
+            }
+
+            if (nearest < distance)
+            {
+                return pivot + direction * Mathf.Max(MinCollisionDistance, nearest - 0.15f);
+            }
+
+            return desired;
+        }
+
+        /// <summary>Проверяет, принадлежит ли коллайдер игровой сущности, сквозь которую камера не должна упираться.</summary>
+        private static bool IsCharacterCollider(Collider collider)
+        {
+            return collider.GetComponentInParent<Unit>() != null
+                   || collider.GetComponentInParent<Enemy>() != null
+                   || collider.GetComponentInParent<BuffPickup>() != null;
+        }
+    }
+}

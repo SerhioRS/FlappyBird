@@ -36,14 +36,6 @@ namespace Game.Bootstrap
     /// </remarks>
     public sealed class GameBootstrap : MonoBehaviour
     {
-        /// <summary>Смещение камеры от текущей цели по мировым осям; не меняет поворот камеры.</summary>
-        [Header("Камера")]
-        [Tooltip("Смещение камеры относительно игрока (X, Y, Z). Y - высота, Z - наклон назад.")]
-        [SerializeField] private Vector3 _cameraOffset = new Vector3(0f, 15f, -10f);
-
-        /// <summary>Характерное время сглаживания позиции в секундах, не задержка перед началом движения.</summary>
-        [SerializeField] private float _cameraSmoothTime = 0.15f;
-
         /// <summary>Общий источник кадровых и физических шагов для игровых сервисов.</summary>
         [Header("Инфраструктура")]
         [SerializeField] private GameLoop _gameLoop;
@@ -130,19 +122,15 @@ namespace Game.Bootstrap
         private IEventBus _events;
         /// <summary>Провайдер главной камеры для интерфейса и системы сопровождения.</summary>
         private ICameraProvider _cameras;
-        /// <summary>
-        /// Трансформ камеры на момент сборки. В <see cref="LateUpdate"/> используется сохранённая ссылка.
-        /// </summary>
-        private Transform _cameraTransform;
-        /// <summary>
-        /// Трансформ первого созданного бойца. Для дальнейшего слежения лидер запрашивается заново.
-        /// </summary>
-        private Transform _cameraTarget;
-        
-        /// <summary>
-        /// Внутреннее состояние сглаживания позиции, которое <c>SmoothDamp</c> меняет между кадрами.
-        /// </summary>
-        private Vector3 _cameraFollowVelocity;
+        /// <summary>Общий источник ввода для движения, прицела и камеры.</summary>
+        private IPlayerInput _input;
+        /// <summary>Орбитальная камера от третьего лица, следящая за текущим лидером.</summary>
+        private ThirdPersonCameraController _cameraController;
+        /// <summary>Прицел управляемого лидера по курсору и запрос ручного огня.</summary>
+        private LeaderAimController _leaderAim;
+        /// <summary>Визуальная подсветка текущего управляемого бойца.</summary>
+        private LeaderHighlight _leaderHighlight;
+
         /// <summary>Пул следов на поверхностях; создаётся только при наличии спавнера и префаба.</summary>
         private PrefabPool<BloodDecal> _decalPool;
 
@@ -187,10 +175,15 @@ namespace Game.Bootstrap
             _entities = new EntityIndex();
             _events = new EventBus();
             _cameras = new CameraProvider();
-            _cameraTransform = _cameras.Transform;
+            Transform cameraTransform = _cameras.Transform;
             // Отсоединяем камеру с сохранением мировой позы: дальше её координаты вычисляются независимо от
             // перемещения бывшего родителя.
-            if (_cameraTransform != null) _cameraTransform.SetParent(null, true);
+            if (cameraTransform != null) cameraTransform.SetParent(null, true);
+
+            // Один экземпляр ввода читают движение, камера и прицел. Камера создаётся до игрока, чтобы
+            // движение сразу переводило оси относительно её текущего угла.
+            _input = new KeyboardPlayerInput();
+            _cameraController = new ThirdPersonCameraController(cameraTransform, _input);
 
             // Сначала связываем ввод и загружаем улучшения. Первый боец получит уже рассчитанные HP и
             // скорость, а обработчик попаданий — тот же объект улучшений, что и магазин.
@@ -206,6 +199,7 @@ namespace Game.Bootstrap
             // После появления лидера системы наведения, противники и радар смогут читать один и тот же
             // реестр. Фактический порядок задают вызовы, а не номера в диагностических сообщениях.
             ComposeUnits();  Debug.Log("3 Units");
+            ComposeLeaderControl();
             _damageNumbers.Compose(_events, _cameras); Debug.Log("4 DamageUI");
             ComposeTargeting();  Debug.Log("5 Targeting");
             ComposeEnemies();  Debug.Log("7 Enemies");
@@ -269,7 +263,37 @@ namespace Game.Bootstrap
         /// <param name="e">Снимок наград. Сама ссылка на врага для начисления уже не требуется.</param>
         private void OnEnemyDiedForExp(EnemyDiedEvent e)
         {
-            _expService.AddExp(e.ExpReward); 
+            // Глобальная шкала по-прежнему получает полную награду: от неё зависят сохранение, сложность,
+            // деньги и витрина магазина.
+            _expService.AddExp(e.ExpReward);
+            if (e.ExpReward <= 0f || _unitService == null) return;
+
+            // Личный опыт получает убийца. Если источник неизвестен или он уже выбыл, награду получают
+            // все живые бойцы, чтобы опыт не терялся.
+            Unit killer = e.Killer;
+            if (killer != null && killer.IsAlive)
+            {
+                killer.AddExp(e.ExpReward);
+                return;
+            }
+
+            var units = _unitService.Units;
+            for (int i = 0; i < units.Count; i++)
+            {
+                Unit unit = units[i];
+                if (unit != null && unit.IsAlive) unit.AddExp(e.ExpReward);
+            }
+        }
+
+        /// <summary>
+        /// Создаёт контроллер прицела лидера и рантайм-подсветку управляемого бойца. Вызывается после
+        /// появления первого бойца, чтобы подписка на цикл сразу видела актуальный состав.
+        /// </summary>
+        private void ComposeLeaderControl()
+        {
+            _leaderAim = new LeaderAimController();
+            _leaderAim.Compose(_input, _gameLoop, _cameras, _unitService);
+            _leaderHighlight = new LeaderHighlight();
         }
 
         /// <summary>
@@ -329,7 +353,7 @@ namespace Game.Bootstrap
         /// <summary>
         /// Выбирает реализацию ввода с клавиатуры и подключает движение к физическому шагу общего цикла.
         /// </summary>
-        private void ComposePlayer() => _player.Compose(new KeyboardPlayerInput(), _gameLoop);
+        private void ComposePlayer() => _player.Compose(_input, _gameLoop, _cameraController);
 
         /// <summary>
         /// Настраивает отряд, создаёт первого бойца от позиции игрока и сразу передаёт ему управление.
@@ -342,14 +366,15 @@ namespace Game.Bootstrap
 
             // UnitService должен успеть создать пул и подписаться на смерти до первого Spawn. Сам Unit
             // публикует начальное состояние уже внутри вызова Spawn.
-            _unitService.Compose(_events, _entities.Units, hitHandler, _upgrades, new HealthBarFactory(_events), _cameras);
+            _unitService.Compose(
+                _events, _entities.Units, hitHandler, _upgrades,
+                new HealthBarFactory(_events), _cameras, _unitUpgradeConf);
             Unit mainUnit = _unitService.Spawn(_player.transform.position);
             if (mainUnit != null)
             {
                 // Не ждём первого LateUpdate: следующий физический тик должен менять скорость лидера, а не
                 // исходного тела объекта player.
                 _player.SetControlledBody(mainUnit.Body);
-                _cameraTarget = mainUnit.transform;
             }
         }
 
@@ -388,20 +413,16 @@ namespace Game.Bootstrap
             // Выбор тела не зависит от наличия камеры. Для камеры выбираем положение по тому же правилу:
             // лидер, а при пустом отряде — объект игрока.
             Transform target = mainUnit != null ? mainUnit.transform : _player.transform;
-            if (_cameraTransform == null || target == null) return;
+            _cameraController?.Tick(target, Time.deltaTime);
 
-            Vector3 desiredPosition = target.position + _cameraOffset;
-            
-            // SmoothDamp обновляет скорость по ссылке и продолжает плавное движение со значения прошлого
-            // кадра. Вращение остаётся таким, как выставлено в сцене.
-            _cameraTransform.position = Vector3.SmoothDamp(
-                _cameraTransform.position, desiredPosition, ref _cameraFollowVelocity, _cameraSmoothTime);
+            // Подсветка привязана только к живому лидеру; пустой отряд скрывает её.
+            _leaderHighlight?.Tick(Time.deltaTime, mainUnit != null ? mainUnit.transform : null);
         }
 
         /// <summary>
         /// Передаёт системе наведения общие реестры и тот же физический цикл, который использует движение.
         /// </summary>
-        private void ComposeTargeting() => _unitTargeting.Compose(_gameLoop, _entities);
+        private void ComposeTargeting() => _unitTargeting.Compose(_gameLoop, _entities, _unitService);
 
         /// <summary>
         /// Передаёт противникам контекст мира и фабрику полосок HP, после чего разрешает накопление таймера
@@ -464,7 +485,14 @@ namespace Game.Bootstrap
         /// </summary>
         private void OnDestroy()
         {
-            // Сначала даём сервисам обработать свои объекты, пока записи в реестрах ещё доступны. Затем
+            // Сначала снимаем управление с бойцов и убираем рантайм-объекты подсветки, пока состав ещё
+            // существует.
+            _leaderAim?.Dispose();
+            _leaderHighlight?.Dispose();
+            _leaderAim = null;
+            _leaderHighlight = null;
+
+            // Затем даём сервисам обработать свои объекты, пока записи в реестрах ещё доступны. Затем
             // удаляем оставшиеся ссылки из общего индекса.
             _unitService?.Dispose();
             _enemyService?.Dispose();

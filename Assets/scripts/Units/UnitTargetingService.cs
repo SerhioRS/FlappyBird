@@ -16,6 +16,8 @@ namespace Game.Units
         private EntityIndex _index;
         /// <summary>Источник физических шагов, по которым отсчитывается интервал поиска.</summary>
         private IGameLoop _loop;
+        /// <summary>Состав отряда для пропуска управляемого лидера, которым занимается прицел игрока.</summary>
+        private IUnitService _units;
         
         /// <summary>Время с последнего прохода по отряду в секундах симуляции.</summary>
         private float _searchTimer;
@@ -25,11 +27,13 @@ namespace Game.Units
         /// <summary>Назначает источник компонентов мира и подписывает поиск на фиксированные шаги.</summary>
         /// <param name="loop">Общий физический цикл.</param>
         /// <param name="index">Индекс именно той сцены, где выданы бойцы и противники.</param>
-        public void Compose(IGameLoop loop, EntityIndex index)
+        /// <param name="units">Сервис отряда для определения управляемого лидера.</param>
+        public void Compose(IGameLoop loop, EntityIndex index, IUnitService units = null)
         {
             Dispose();
             _loop = loop;
             _index = index;
+            _units = units;
             _loop.FixedUpdated += OnTick; 
         }
 
@@ -55,8 +59,12 @@ namespace Game.Units
 
             if (units.Count == 0) return;
 
+            Unit leader = _units != null ? _units.MainUnit : null;
             for (int i = 0; i < units.Count; i++)
             {
+                // Лидер целится курсором мыши через LeaderAimController; автонаведение не должно
+                // перебивать его поворот.
+                if (units[i] == leader) continue;
                 Aim(units[i], enemies);
             }
         }
@@ -117,6 +125,7 @@ namespace Game.Units
             if (_loop != null) _loop.FixedUpdated -= OnTick;
             _loop = null;
             _index = null;
+            _units = null;
         }
 
         /// <summary>Останавливает планирование поиска при уничтожении компонента.</summary>

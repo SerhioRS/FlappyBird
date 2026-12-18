@@ -19,6 +19,8 @@ namespace Game.UI.HealthBar
         private const string ContainerClassName = "health-container";
         /// <summary>USS-класс элемента, ширина которого показывает долю здоровья.</summary>
         private const string FillClassName = "line-fill";
+        /// <summary>USS-класс подписи уровня над полоской.</summary>
+        private const string LevelClassName = "level-label";
 
         /// <summary>Документ UI Toolkit на префабе. Должен содержать разметку полоски и настройки панели.</summary>
         [SerializeField] private UIDocument _document;
@@ -40,6 +42,12 @@ namespace Game.UI.HealthBar
         private VisualElement _container;
         /// <summary>Полоса заполнения, у которой меняется только ширина в процентах.</summary>
         private VisualElement _fill;
+        /// <summary>Подпись уровня над полоской.</summary>
+        private Label _levelLabel;
+        /// <summary>Показывается ли подпись уровня и полоска постоянно.</summary>
+        private bool _hasLevel;
+        /// <summary>После поражения полоски больше не показываются.</summary>
+        private bool _isGameOver;
 
         /// <summary>Разрешение показывать неполное здоровье до наступления срока скрытия.</summary>
         private bool _isDamaged;
@@ -57,23 +65,26 @@ namespace Game.UI.HealthBar
         /// здоровья.
         /// </summary>
         /// <remarks>
-        /// При смене модели старая подписка на <c>Health.Changed</c> снимается. Подписка на шину конца игры
-        /// отдельная и при повторной привязке здесь не снимается.
+        /// При смене модели старая подписка на <c>Health.Changed</c> и прежняя подписка на шину конца игры
+        /// снимаются перед новой регистрацией.
         /// </remarks>
         /// <param name="target">Трансформ владельца здоровья.</param>
         /// <param name="health">Модель, из которой читается доля HP.</param>
         /// <param name="cameras">Провайдер камеры для экранной проекции.</param>
         /// <param name="events">Шина для скрытия полоски при поражении.</param>
-        public void Attach(Transform target, Health health, ICameraProvider cameras,  IEventBus events)
+        /// <param name="level">Уровень сущности; положительное значение включает постоянную подпись.</param>
+        public void Attach(Transform target, Health health, ICameraProvider cameras,  IEventBus events, int level = 0)
         {
             // В момент создания полоски ResetTo уже мог завершиться. После подключения читаем модель явно,
             // иначе до следующего изменения заполнение осталось бы исходным из UXML.
             if(_health != null) _health.Changed -= OnHealthChanged;
+            if (_events != null) _events.Unsubscribe<GameOverEvent>(OnGameOver);
 
             _health = health;
             _cameras = cameras;
             _target = target;
              _events = events;
+            _isGameOver = false;
 
             if(_health != null)
             {
@@ -93,7 +104,19 @@ namespace Game.UI.HealthBar
             // Запоминаем ссылки на контейнер и заливку до первого Refresh, чтобы ширину можно было
             // установить немедленно, без покадровых запросов Q.
             CacheElements();
+            SetLevel(level);
             Refresh(health);
+        }
+
+        /// <summary>Обновляет подпись уровня над полоской. Нулевой уровень скрывает подпись.</summary>
+        /// <param name="level">Новый абсолютный уровень сущности.</param>
+        public void SetLevel(int level)
+        {
+            _hasLevel = level > 0;
+            if (_levelLabel == null) return;
+
+            _levelLabel.style.display = _hasLevel ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_hasLevel) _levelLabel.text = $"Ур. {level}";
         }
 
          /// <summary>Скрывает контейнер и отменяет текущее разрешение на показ, не выключая сам документ.</summary>
@@ -107,6 +130,7 @@ namespace Game.UI.HealthBar
                SetVisible(false);
             }
             _isDamaged = false;
+            _isGameOver = true;
         }
 
         /// <summary>Пересчитывает заполнение и длительность показа по локальному событию модели.</summary>
@@ -137,8 +161,8 @@ namespace Game.UI.HealthBar
         }
 
         /// <summary>
-        /// Отсоединяет локальный обработчик здоровья и очищает ссылки для проекции. Не уничтожает объект и не
-        /// снимает подписку <c>GameOverEvent</c>.
+        /// Отсоединяет локальный обработчик здоровья, снимает подписку на поражение и очищает ссылки для
+        /// проекции. Не уничтожает объект.
         /// </summary>
         public void Detach()
         {
@@ -146,12 +170,17 @@ namespace Game.UI.HealthBar
             // Changed до обнуления полей представления.
             if (_health != null)
                 _health.Changed -= OnHealthChanged;
+            if (_events != null)
+                _events.Unsubscribe<GameOverEvent>(OnGameOver);
 
             _health = null;
+            _events = null;
             _target = null;
             _cameras = null;
             _container = null;
             _fill = null;
+            _levelLabel = null;
+            _hasLevel = false;
             _isDamaged = false;
         }
 
@@ -181,6 +210,7 @@ namespace Game.UI.HealthBar
              root.pickingMode = PickingMode.Ignore; 
             _container = root.Q<VisualElement>(className: ContainerClassName);
             _fill = root.Q<VisualElement>(className: FillClassName);
+            _levelLabel = root.Q<Label>(className: LevelClassName);
 
             // Отсутствующий контейнер заменяется корнем документа. Для отсутствующей заливки такого
             // замещения нет: SetPercent просто пропустит запись.
@@ -199,9 +229,14 @@ namespace Game.UI.HealthBar
             Camera camera = _cameras?.Camera;
             if (_target == null || _container == null || _container.panel == null || camera == null) return;
 
-             // Не выполняем преобразования координат для полного здоровья или после тайм-аута, даже если
-             // объект продолжает двигаться.
-             if (!_isDamaged || Time.time > _hideAt)
+            // После поражения полоски скрыты; уровень и неполное здоровье держат блок видимым.
+            if (_isGameOver)
+            {
+                SetVisible(false);
+                return;
+            }
+            bool damagedVisible = _isDamaged && Time.time <= _hideAt;
+            if (!_hasLevel && !damagedVisible)
             {
                 SetVisible(false);
                 return;

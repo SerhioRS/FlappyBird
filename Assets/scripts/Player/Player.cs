@@ -23,6 +23,8 @@ namespace Game.Player
         private PlayerMovement _movement;
         /// <summary>Источник тиков и адрес для последующей отписки.</summary>
         private IGameLoop _loop;
+        /// <summary>Текущий угол камеры, относительно которой переводится движение.</summary>
+        private ICameraYawProvider _camera;
 
         /// <summary>Текущий обработчик движения либо <c>null</c> до сборки и после <see cref="Dispose"/>.</summary>
         public PlayerMovement Movement => _movement;
@@ -54,7 +56,7 @@ namespace Game.Player
         /// </summary>
         /// <param name="input">Источник обеих осей; пока он отсутствует, команды не выдаются.</param>
         /// <param name="loop">Общий игровой цикл сцены.</param>
-        public void Compose(IPlayerInput input, IGameLoop loop)
+        public void Compose(IPlayerInput input, IGameLoop loop, ICameraYawProvider camera = null)
         {
             // Отписываемся до замены ссылки на цикл. Иначе после повторной сборки несколько обработчиков
             // могли бы менять скорость за один шаг.
@@ -62,19 +64,21 @@ namespace Game.Player
 
             _input = input;
             _loop = loop;
+            _camera = camera;
             _movement = new PlayerMovement(_body, _config);
             _movementBodyTransform = transform;
 
             _loop.FixedUpdated += OnFixedTick;
         }
 
-        /// <summary>Читает обе оси в момент физического шага и передаёт их текущему обработчику движения.</summary>
+        /// <summary>Читает оси, бег и направление камеры в момент физического шага.</summary>
         /// <param name="_">Длительность шага не используется: задаётся скорость, а не смещение за шаг.</param>
         private void OnFixedTick(float _)
         {
             if (_input == null || _movement == null) return;
 
-            _movement.Apply(_input.Horizontal, _input.Vertical);
+            float cameraYaw = _camera != null ? _camera.Yaw : 0f;
+            _movement.Apply(_input.Horizontal, _input.Vertical, cameraYaw, _input.Sprint);
         }
 
         /// <summary>
@@ -87,6 +91,7 @@ namespace Game.Player
 
             _loop = null;
             _input = null;
+            _camera = null;
             _movement = null;
         }
 

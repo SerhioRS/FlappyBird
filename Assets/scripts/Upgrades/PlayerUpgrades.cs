@@ -104,6 +104,46 @@ namespace Game.Upgrades
         /// <param name="amount">Например, 0,25 переводит 1,5 в 1,75, а не умножает его на 1,25.</param>
         public void AddCritDamage(float amount) => _shopCritDamageBonus += amount;
 
+        /// <summary>Множитель урона для личного уровня бойца: покупки плюс шаг из конфига.</summary>
+        /// <param name="level">Личный уровень атакующего бойца.</param>
+        /// <param name="config">Конфиг роста; при <c>null</c> учитываются только покупки.</param>
+        public float GetDamageMultiplier(int level, UnitUpgradeConfig config)
+        {
+            float levelBonus = config != null ? config.GetDamageMultiplier(level) - 1f : 0f;
+            return 1f + _shopDamageBonus + levelBonus;
+        }
+
+        /// <summary>Коэффициент скорострельности для личного уровня бойца без общего уровня игрока.</summary>
+        public float GetFireRateMultiplier(int level, UnitUpgradeConfig config)
+        {
+            float levelBonus = config != null ? config.GetFireRateMultiplier(level) - 1f : 0f;
+            return 1f + _shopFireRateBonus + levelBonus;
+        }
+
+        /// <summary>Множитель скорости ведомого для его личного уровня.</summary>
+        public float GetMoveSpeedMultiplier(int level, UnitUpgradeConfig config)
+        {
+            return config != null ? config.GetMoveSpeedMultiplier(level) : 1f;
+        }
+
+        /// <summary>Шанс крита бойца с учётом его личного уровня, базы конфига и покупок.</summary>
+        public float GetCritChance(int level, UnitUpgradeConfig config)
+        {
+            float chance = config != null
+                ? config.GetCritChance(level, config.BaseCritChance)
+                : _baseCritChance;
+            return Mathf.Clamp01(chance + _shopCritChanceBonus);
+        }
+
+        /// <summary>Критический множитель бойца с учётом его личного уровня и покупок.</summary>
+        public float GetCritMultiplier(int level, UnitUpgradeConfig config)
+        {
+            float multiplier = config != null
+                ? config.GetCritMultiplier(level, config.BaseCritMultiplier)
+                : _baseCritMultiplier;
+            return multiplier + _shopCritDamageBonus;
+        }
+
         /// <summary>
         /// Заменяет уровневые слагаемые расчётом для конкретного уровня. Повторный вызов с теми же данными не
         /// накапливает надбавки.

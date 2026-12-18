@@ -13,6 +13,9 @@ namespace Game.Units
         /// <summary>Текущий порядок бойцов. При непустом отряде первый элемент — лидер.</summary>
         IReadOnlyList<Unit> Units { get; }
 
+        /// <summary>Первый боец отряда, то есть текущий лидер, либо <c>null</c> для пустого состава.</summary>
+        Unit MainUnit { get; }
+
         /// <summary>Число бойцов в отряде, включая управляемого.</summary>
         int Count { get; }
 

@@ -3,6 +3,7 @@
     <ui:VisualElement name="HealthBarWrapper" style="position: absolute;">
         <ui:VisualElement name="HealthBarContainer" class="health-container">
             <ui:VisualElement name="line-fill" class="line-fill"/>
+            <ui:Label name="LevelLabel" class="level-label" text="Ур. 1"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

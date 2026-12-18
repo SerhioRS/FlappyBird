@@ -63,6 +63,12 @@ namespace Game.Units
         /// <summary>Модель здоровья, общая для всех последовательных выдач этого экземпляра.</summary>
         private readonly Health _health = new();
 
+        /// <summary>Личный уровень и опыт, сохраняемые между выдачами только до сброса в <see cref="Compose"/>.</summary>
+        private readonly UnitProgression _progression = new();
+
+        /// <summary>Конфиг роста характеристик от личного уровня, переданный сервисом отряда.</summary>
+        private UnitUpgradeConfig _unitUpgradeConfig;
+
         /// <summary>Процедурная походка поверх клипов Animator; отсутствует для моделей без Humanoid-скелета.</summary>
         private UnitLocomotion _locomotion;
 
@@ -98,6 +104,51 @@ namespace Game.Units
         /// Результат последнего поиска цели. Разрешает отсчёт времени до выстрела, не гарантируя попадания.
         /// </summary>
         public bool HasTarget { get; set; }
+
+        /// <summary>Личный прогресс бойца с независимым уровнем.</summary>
+        public UnitProgression Progression => _progression;
+
+        /// <summary>Текущий личный уровень бойца.</summary>
+        public int Level => _progression.Level;
+
+        /// <summary>Номер выдачи из пула; позволяет сервисам отличать повторное использование того же компонента.</summary>
+        public int SpawnSerial { get; private set; }
+
+        /// <summary>Управляется ли боец игроком в данный момент.</summary>
+        public bool IsPlayerControlled { get; private set; }
+
+        /// <summary>Удерживает ли игрок кнопку огня для управляемого бойца.</summary>
+        public bool FireRequested { get; set; }
+
+        /// <summary>Мировая точка, в которую целится управляемый боец.</summary>
+        public Vector3 AimPoint { get; private set; }
+
+        /// <summary>Есть ли актуальная точка прицела для ручной стрельбы.</summary>
+        public bool HasAimPoint { get; private set; }
+
+        /// <summary>Текущий множитель урона с учётом личного уровня и покупок.</summary>
+        public float DamageMultiplier => _upgrades != null ? _upgrades.GetDamageMultiplier(Level, _unitUpgradeConfig) : 1f;
+
+        /// <summary>Текущий коэффициент скорострельности с учётом личного уровня и покупок.</summary>
+        public float FireRateMultiplier => _upgrades != null ? _upgrades.GetFireRateMultiplier(Level, _unitUpgradeConfig) : 1f;
+
+        /// <summary>Текущий шанс крита с учётом личного уровня и покупок.</summary>
+        public float CritChance => _upgrades != null ? _upgrades.GetCritChance(Level, _unitUpgradeConfig) : 0f;
+
+        /// <summary>Текущий критический множитель с учётом личного уровня и покупок.</summary>
+        public float CritMultiplier => _upgrades != null ? _upgrades.GetCritMultiplier(Level, _unitUpgradeConfig) : 1.5f;
+
+        /// <summary>Текущий множитель максимума здоровья.</summary>
+        public float HealthMultiplier => _upgrades != null ? _upgrades.HealthMultiplier : 1f;
+
+        /// <summary>Текущий множитель скорости ведомого от личного уровня.</summary>
+        public float MoveSpeedMultiplier => _upgrades != null ? _upgrades.GetMoveSpeedMultiplier(Level, _unitUpgradeConfig) : 1f;
+
+        /// <summary>Текущая скорость ведомого с учётом личного уровня.</summary>
+        public float MoveSpeed => _currentMoveSpeed;
+
+        /// <summary>Общие покупки и глобальный уровень, из которых читаются бонусы бойца.</summary>
+        private PlayerUpgrades _upgrades;
 
         /// <summary>Скорость следования с учётом уровня. Для лидера скорость задаёт движение игрока.</summary>
         private float _currentMoveSpeed;
@@ -160,26 +211,39 @@ namespace Game.Units
         /// </summary>
         /// <param name="events">Шина событий сессии.</param>
         /// <param name="weaponHitHandler">Общий для отряда обработчик попаданий.</param>
-        /// <param name="upgrades">Актуальные коэффициенты, в том числе уже купленные улучшения.</param>
-        public void Compose(IEventBus events, IWeaponHitHandler weaponHitHandler, PlayerUpgrades upgrades)
+        /// <param name="upgrades">Актуальные покупки и глобальные коэффициенты.</param>
+        /// <param name="upgradeConfig">Конфиг роста характеристик от личного уровня бойца.</param>
+        public void Compose(
+            IEventBus events,
+            IWeaponHitHandler weaponHitHandler,
+            PlayerUpgrades upgrades,
+            UnitUpgradeConfig upgradeConfig)
         {
             // Модель Health остаётся той же после возврата в пул. Снимаем предыдущие делегаты до подписки,
             // иначе один удар мог бы вызвать несколько уведомлений.
             Unsubscribe();
 
             _events = events;
+            _upgrades = upgrades;
+            _unitUpgradeConfig = upgradeConfig;
+            SpawnSerial++;
+
+            // Каждая новая выдача начинает личный прогресс с первого уровня.
+            _progression.Reset();
+            IsPlayerControlled = false;
+            FireRequested = false;
+            HasAimPoint = false;
+            HasTarget = false;
 
             // Подписка выполняется до ResetTo. Поэтому его Changed уже публикует UnitHealthChangedEvent с
             // полным запасом здоровья.
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
             _health.Damaged += OnDamaged;
-             float maxHp = _config.HitPoints * upgrades.HealthMultiplier;
-            _health.ResetTo(maxHp);
+            _health.ResetTo(_config.HitPoints * HealthMultiplier);
 
-            // Скорость ведомого фиксируется при выдаче. Для урона и задержки стрельбы передаётся сам объект
-            // улучшений, чтобы покупки учитывались без повторной сборки.
-            _currentMoveSpeed = _config.MoveSpeed * upgrades.MoveSpeedMultiplier;
+            // Скорость ведомого пересчитывается из личного уровня и общей модели покупок.
+            _currentMoveSpeed = _config.MoveSpeed * MoveSpeedMultiplier;
 
             _weapon?.Compose(_events, weaponHitHandler, upgrades);
 
@@ -228,21 +292,60 @@ namespace Game.Units
             _body.linearVelocity = velocity;
         }
 
+        /// <summary>Задаёт горизонтальную скорость тела, сохраняя вертикальную составляющую физики.</summary>
+        /// <param name="worldVelocity">Желаемая скорость по XZ в единицах мира в секунду.</param>
+        public void SetPlanarVelocity(Vector3 worldVelocity)
+        {
+            if (_body == null) return;
+
+            Vector3 velocity = _body.linearVelocity;
+            velocity.x = worldVelocity.x;
+            velocity.z = worldVelocity.z;
+            _body.linearVelocity = velocity;
+        }
+
+        /// <summary>Включает или выключает ручное управление бойцом со стороны игрока.</summary>
+        public void SetPlayerControlled(bool controlled)
+        {
+            IsPlayerControlled = controlled;
+            if (!controlled)
+            {
+                FireRequested = false;
+                HasAimPoint = false;
+            }
+        }
+
+        /// <summary>Задаёт мировую точку прицела для ручной стрельбы.</summary>
+        public void SetAimPoint(Vector3 worldPoint)
+        {
+            AimPoint = worldPoint;
+            HasAimPoint = true;
+        }
+
         /// <summary>
-        /// Обновляет живого бойца после изменения уровня без повторного спавна и сброса полученного урона.
+        /// Начисляет личный опыт. При переходе уровня пересчитывает скорость и максимум HP и сообщает
+        /// интерфейсу новый уровень.
         /// </summary>
-        /// <param name="upgrades">Уже пересчитанные общие коэффициенты отряда.</param>
-        public void UpdateStats(PlayerUpgrades upgrades)
+        /// <param name="amount">Опыт, начисленный этому бойцу.</param>
+        public void AddExp(float amount)
+        {
+            if (!IsAlive || amount <= 0f) return;
+
+            int gained = _progression.AddExp(amount);
+            if (gained <= 0) return;
+
+            RefreshStats();
+            _events?.Publish(new UnitLevelUpEvent(this, Level));
+        }
+
+        /// <summary>Пересчитывает зависящие от личного уровня скорость и максимум здоровья.</summary>
+        private void RefreshStats()
         {
             if (!IsAlive) return;
-            
-            // SetMax в отличие от ResetTo не восполняет все потерянные очки. В текущем наборе улучшений
-            // множитель здоровья остаётся единичным.
-            float newMaxHp = _config.HitPoints * upgrades.HealthMultiplier;
-            _health.SetMax(newMaxHp);
 
-            _currentMoveSpeed = _config.MoveSpeed * upgrades.MoveSpeedMultiplier;
-        
+            // SetMax не восполняет потерянные очки, а только увеличивает предел и добавляет разницу.
+            _health.SetMax(_config.HitPoints * HealthMultiplier);
+            _currentMoveSpeed = _config.MoveSpeed * MoveSpeedMultiplier;
         }
 
         /// <summary>Показывает над бойцом число фактически потерянных HP, выделяя особенно большой урон.</summary>

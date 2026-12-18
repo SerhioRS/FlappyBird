@@ -15,7 +15,8 @@ namespace Game.UI.HealthBar
         /// <param name="target">Мировой трансформ, за которым будет следовать полоска.</param>
         /// <param name="health">Модель с текущими и максимальными HP.</param>
         /// <param name="cameras">Провайдер камеры для преобразования координат.</param>
+        /// <param name="level">Уровень сущности для подписи над полоской; 0 скрывает подпись.</param>
         /// <returns>Связанное представление либо <c>null</c>, если создание невозможно.</returns>
-        HealthBarView Create(GameObject prefab, Transform target, Health health, ICameraProvider cameras);
+        HealthBarView Create(GameObject prefab, Transform target, Health health, ICameraProvider cameras, int level = 0);
     }
 }

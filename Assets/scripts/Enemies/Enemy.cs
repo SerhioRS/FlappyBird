@@ -95,6 +95,10 @@ namespace Game.Enemies
         private float _speedMultiplier = 1f;
         /// <summary>Общий коэффициент награды за этого врага до бонусов игрока.</summary>
         private float _rewardMultiplier = 1f;
+        /// <summary>Уровень, с которым противник появился; показывается над ним и входит в награды.</summary>
+        private int _level = 1;
+        /// <summary>Последний стрелявший боец для начисления личного опыта после гибели.</summary>
+        private Unit _lastAttacker;
 
         /// <summary>
         /// Пока флаг поднят, команды движения заменяются затуханием импульса в <see cref="SetVelocity"/>.
@@ -147,8 +151,17 @@ namespace Game.Enemies
         /// <summary>Признак положительного остатка HP после инициализации модели.</summary>
         public bool IsAlive => _health.IsAlive;
 
+        /// <summary>Уровень, зафиксированный при появлении этого противника.</summary>
+        public int Level => _level;
+
+        /// <summary>Идёт ли сейчас окно отбрасывания, в котором движение заменено затуханием импульса.</summary>
+        public bool IsStaggered => _isStaggered;
+
         /// <summary>Включительная граница для выбора жертвы и остановки движения к цели.</summary>
         public float AttackRange => _attackRange;
+
+        /// <summary>Запоминает бойца, чей выстрел попал последним, для начисления опыта при гибели.</summary>
+        public void SetLastAttacker(Unit attacker) => _lastAttacker = attacker;
 
         /// <summary>Кэширует тело и коллайдеры и один раз связывает поворот с физикой этого экземпляра.</summary>
         private void Awake()
@@ -210,8 +223,9 @@ namespace Game.Enemies
         /// <param name="dmgMult">Множитель урона за одну успешную атаку.</param>
         /// <param name="spdMult">Коэффициент движения и темпа анимации.</param>
         /// <param name="rewardMult">Коэффициент монет и опыта при гибели.</param>
+        /// <param name="level">Уровень противника, отображаемый над ним.</param>
         public void Compose(IEventBus events, ICameraProvider cameras, EntityRegistry<Unit> units, 
-                            float hpMult, float dmgMult, float spdMult, float rewardMult)
+                            float hpMult, float dmgMult, float spdMult, float rewardMult, int level = 1)
         {
             // Модель здоровья не пересоздаётся вместе с жизнью врага. Её обработчики нужно снять перед
             // повторной подпиской; подписка на шину снимается в OnDisable.
@@ -225,7 +239,9 @@ namespace Game.Enemies
             // сохраняются до следующей выдачи этого объекта.
             _damageMultiplier = dmgMult;
             _speedMultiplier = spdMult;
-            _rewardMultiplier = rewardMult; 
+            _rewardMultiplier = rewardMult;
+            _level = Mathf.Max(1, level);
+            _lastAttacker = null;
 
             _health.Changed += OnHealthChanged;
             _health.Died += OnDied;
@@ -666,7 +682,7 @@ namespace Game.Enemies
 
             // Фабрика может отклонить некорректный префаб. Сохраняем объект лишь при успешной привязке,
             // чтобы повторная попытка оставалась возможной.
-            _healthBar = factory.Create(_healthBarPrefab, transform, _health, _cameras);
+            _healthBar = factory.Create(_healthBarPrefab, transform, _health, _cameras, _level);
             _healthBarInstance = _healthBar != null ? _healthBar.gameObject : null;
         }
 
@@ -705,7 +721,7 @@ namespace Game.Enemies
             
             // Передаём готовые числа и позицию, потому что один из слушателей прямо во время этой публикации
             // уберёт противника из реестра и вернёт его в пул.
-            _events?.Publish(new EnemyDiedEvent(this, finalMoney, finalExp, transform.position)); 
+            _events?.Publish(new EnemyDiedEvent(this, finalMoney, finalExp, transform.position, _lastAttacker)); 
         }
 
         /// <summary>

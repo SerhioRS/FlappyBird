@@ -200,7 +200,7 @@ namespace Game.Enemies
 
             // Сначала восстанавливаем модель здоровья. При подключении полоска сможет сразу прочитать
             // конечный максимум, даже если пропустила Changed во время ResetTo.
-            enemy.Compose(_events, _cameras, _index.Units, hpMult, dmgMult, spdMult, rewardMult);
+            enemy.Compose(_events, _cameras, _index.Units, hpMult, dmgMult, spdMult, rewardMult, _currentEnemyLevel);
             enemy.AttachHealthBar(_healthBars);
 
             // Поведение создаётся заново даже для экземпляра из пула: ссылка на преследуемого бойца из

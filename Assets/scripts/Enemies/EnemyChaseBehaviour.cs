@@ -1,21 +1,22 @@
 using Game.Core.Entities;
+using Game.Core.States;
+using Game.Enemies.States;
 using Game.Units;
 using UnityEngine;
 
 namespace Game.Enemies
 {
     /// <summary>
-    /// Отвечает за выбор направления движения одного врага. Удерживает выбранную цель, пока её модель жива.
+    /// Отвечает за поведение одного врага через конечный автомат. Удерживает выбранную цель, пока её модель
+    /// жива, и переключает состояния ожидания, преследования, атаки, отбрасывания и гибели.
     /// Атаки выполняет отдельная корутина <see cref="Enemy"/>, которая может выбрать другого бойца.
     /// </summary>
     public sealed class EnemyChaseBehaviour
     {
         /// <summary>Экземпляр, которому отправляются команды поворота и скорости.</summary>
         private readonly Enemy _enemy;
-        /// <summary>Общий реестр бойцов для повторного поиска после потери цели.</summary>
-        private readonly EntityRegistry<Unit> _units;
-        /// <summary>Радиус первоначального захвата, не расстояние остановки и не предел преследования.</summary>
-        private readonly float _searchRadius;
+        /// <summary>Контекст и автомат состояний конкретной выдачи врага.</summary>
+        private readonly EnemyBehaviorContext _context;
 
         /// <summary>Привязывает поведение к конкретной выдаче врага. До первого тика цель не назначается.</summary>
         /// <param name="enemy">Получатель команд.</param>
@@ -26,8 +27,7 @@ namespace Game.Enemies
         public EnemyChaseBehaviour(Enemy enemy, EntityRegistry<Unit> units, float searchRadius)
         {
             _enemy = enemy;
-            _units = units;
-            _searchRadius = searchRadius;
+            _context = new EnemyBehaviorContext(enemy, units, searchRadius);
         }
 
         /// <summary>Владелец поведения. По этой ссылке сервис снимает его с обновления при гибели.</summary>
@@ -36,77 +36,60 @@ namespace Game.Enemies
         /// <summary>
         /// Выбранный для преследования боец или <c>null</c>. Не гарантирует нахождения в радиусе атаки.
         /// </summary>
-        public Unit Target { get; private set; }
+        public Unit Target => _context.Target;
 
         /// <summary>
-        /// Выполняет один шаг преследования: актуализирует цель, запрашивает поворот и задаёт скорость
-        /// движения.
+        /// Выполняет один шаг автомата: проверяет жизненный цикл и отбрасывание, актуализирует цель и
+        /// выбирает подходящее состояние движения.
         /// </summary>
         public void Tick()
         {
             if (_enemy == null) return;
 
+            if (!_enemy.IsAlive)
+            {
+                ChangeState(EnemyStateCache.Dead);
+                _context.Machine.Tick(Time.fixedDeltaTime);
+                return;
+            }
+
+            if (_enemy.IsStaggered)
+            {
+                // Цель всё равно актуализируем, чтобы после окончания отбрасывания не бежать к погибшему
+                // бойцу; движение при этом заменяется затуханием импульса внутри Enemy.SetVelocity.
+                _context.UpdateTarget();
+                ChangeState(EnemyStateCache.Stagger);
+                _context.Machine.Tick(Time.fixedDeltaTime);
+                return;
+            }
+
             // Поворот и движение выполняются даже без цели: в этом случае враг возвращается к исходному
             // курсу и идёт вперёд.
-            UpdateTarget();
-            FaceTarget();
-            Move();
-        }
+            _context.UpdateTarget();
 
-        /// <summary>Сохраняет живую цель либо ищет ближайшего доступного бойца в реестре.</summary>
-        private void UpdateTarget()
-        {
-            // Не сравниваем расстояния повторно, если цель жива. Выход за радиус, появление более близкого
-            // бойца и удаление без потери HP сами по себе не сбрасывают ссылку.
-            if (Target != null && Target.IsAlive) return;
-
-            Target = _units.FindNearest(_enemy.transform.position, _searchRadius, unit => unit.IsAlive);
-        }
-
-        /// <summary>
-        /// Поворачивает врага к выбранному бойцу или возвращает к углу ожидания, если цель не найдена.
-        /// </summary>
-        private void FaceTarget()
-        {
-            if (Target == null)
+            IState<EnemyBehaviorContext> next;
+            if (_context.Target == null)
             {
-                _enemy.ResetFacing();
-                return;
+                next = EnemyStateCache.Wander;
+            }
+            else if (_context.PlanarDistanceToTarget() <= _enemy.AttackRange)
+            {
+                next = EnemyStateCache.Attack;
+            }
+            else
+            {
+                next = EnemyStateCache.Chase;
             }
 
-            _enemy.LookAt(Target.transform.position);
+            ChangeState(next);
+            _context.Machine.Tick(Time.fixedDeltaTime);
         }
 
-        /// <summary>
-        /// Ведёт врага по плоскости XZ и останавливает в радиусе атаки. Коррекцию скорости по сложности и
-        /// отбрасывание обрабатывает сам враг.
-        /// </summary>
-        private void Move()
+        /// <summary>Переводит автомат в новое состояние, если оно ещё не активно.</summary>
+        private void ChangeState(IState<EnemyBehaviorContext> next)
         {
-            if (Target == null)
-            {
-                // Без цели используем текущее направление модели. Оно может ещё меняться из-за ограниченной
-                // скорости поворота.
-                _enemy.SetVelocity(_enemy.transform.forward * _enemy.Config.MoveSpeed);
-                return;
-            }
-
-            // Движение сравнивает горизонтальную дистанцию. Корутина атаки отдельно проверяет полную
-            // трёхмерную дистанцию, поэтому остановка не означает автоматического урона.
-            Vector3 offset = Target.transform.position - _enemy.transform.position;
-            offset.y = 0f;
-            float distance = offset.magnitude;
-            if (distance <= _enemy.AttackRange)
-            {
-                // Даже нулевая команда проходит через SetVelocity: именно там отсчитывается оставшееся
-                // время отбрасывания.
-                _enemy.SetVelocity(Vector3.zero);
-                return;
-            }
-
-            // Деление на расстояние даёт единичное направление. Положительный радиус остановки выше
-            // исключает эту ветку при нулевой дистанции.
-            _enemy.SetVelocity(offset / distance * _enemy.Config.MoveSpeed);
+            if (_context.Machine.IsIn(next)) return;
+            _context.Machine.ChangeState(next);
         }
     }
 }

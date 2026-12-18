@@ -90,15 +90,20 @@ namespace Game.Weapons
                 // крита, поэтому кровь, искры и вспышка масштабируются без повторного броска.
                 ResolveImpact(in hit, out Vector3 point, out Vector3 normal);
 
-                // Берём актуальные коэффициенты отряда, а не снимок на момент создания оружия. Сначала
-                // усиливаем обычный урон, затем при успешной проверке крита умножаем результат.
-                float baseDamage = hit.Damage * _upgrades.DamageMultiplier;
+                // Бонусы считаются по личному уровню стрелявшего, если он известен; иначе используются
+                // общие коэффициенты игрока.
+                Unit attacker = hit.Attacker;
+                float damageMultiplier = attacker != null ? attacker.DamageMultiplier : _upgrades.DamageMultiplier;
+                float critChance = attacker != null ? attacker.CritChance : _upgrades.CritChance;
+                float critMultiplier = attacker != null ? attacker.CritMultiplier : _upgrades.CritMultiplier;
+
+                float baseDamage = hit.Damage * damageMultiplier;
 
                 // Одна выборка определяет и величину урона, и стиль числа. Второй независимой проверки для
                 // интерфейса нет.
-                bool isCritical = UnityEngine.Random.value <= _upgrades.CritChance;
+                bool isCritical = UnityEngine.Random.value <= critChance;
 
-                float finalDamage = isCritical ? baseDamage * _upgrades.CritMultiplier : baseDamage;
+                float finalDamage = isCritical ? baseDamage * critMultiplier : baseDamage;
 
                 _events.Publish(new EntityHitEvent(
                     point, normal, hit.Direction, finalDamage, isCritical, true));
@@ -114,6 +119,10 @@ namespace Game.Weapons
                 // Вспышка ставится до списания HP: при смертельном уроне враг сразу вернётся в пул, и
                 // подсвечивать уже нечего.
                 enemy.FlashHit(isCritical);
+
+                // Запоминаем стрелявшего до списания HP: при смертельном уроне внутри TakeDamage
+                // публикуется событие гибели, по которому опыт получит именно этот боец.
+                enemy.SetLastAttacker(attacker);
 
                 // При смертельном уроне внутри TakeDamage успеют выполниться обработчики гибели, включая
                 // начисление наград и возврат врага в пул.

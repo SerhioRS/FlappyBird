@@ -1,3 +1,4 @@
+using Game.Units;
 using UnityEngine;
 
 namespace Game.Weapons
@@ -21,6 +22,9 @@ namespace Game.Weapons
         /// <summary>Нормаль из результата Unity, используемая при размещении визуальных эффектов.</summary>
         public readonly Vector3 Normal;
 
+        /// <summary>Стрелявший боец; нужен для расчёта его личных бонусов и начисления опыта.</summary>
+        public readonly Unit Attacker;
+
         /// <summary>
         /// Копирует только необходимые поля одного <c>RaycastHit</c> и связывает их с параметрами игрового
         /// выстрела.
@@ -28,13 +32,15 @@ namespace Game.Weapons
         /// <param name="damage">Исходный урон из <c>WeaponConfig</c>.</param>
         /// <param name="direction">Направление, переданное в физический запрос.</param>
         /// <param name="hit">Результат из заполненной части переиспользуемого массива.</param>
-        public WeaponHit(float damage, Vector3 direction, in RaycastHit hit)
+        /// <param name="attacker">Боец-владелец оружия либо <c>null</c>.</param>
+        public WeaponHit(float damage, Vector3 direction, in RaycastHit hit, Unit attacker = null)
         {
             Damage = damage;
             Direction = direction;
             Collider = hit.collider;
             Point = hit.point;
             Normal = hit.normal;
+            Attacker = attacker;
         }
     }
 }

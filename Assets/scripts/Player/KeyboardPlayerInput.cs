@@ -1,16 +1,15 @@
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Game.Player
 {
     /// <summary>
-    /// Считывает удерживаемые клавиши через <c>Keyboard.current</c> из Input System. Опрос идёт при чтении
-    /// свойств, без подписки на карту действий и без кэширования устройства.
+    /// Считывает клавиатуру и мышь через <c>Keyboard.current</c> и <c>Mouse.current</c> из Input System.
+    /// Опрос идёт при чтении свойств, без подписки на карту действий и без кэширования устройства.
     /// </summary>
     public sealed class KeyboardPlayerInput : IPlayerInput
     {
-        /// <summary>
-        /// Возвращает −1 для A или стрелки влево, +1 для D или стрелки вправо и 0 в отсутствие направления.
-        /// </summary>
+        /// <summary>Возвращает −1 для A или стрелки влево, +1 для D или стрелки вправо и 0 без направления.</summary>
         public float Horizontal
         {
             get
@@ -18,17 +17,13 @@ namespace Game.Player
                 var kb = Keyboard.current;
                 if (kb == null) return 0f;
 
-                // Два варианта одной команды объединены через ИЛИ, поэтому A вместе со стрелкой влево не
-                // удваивает скорость. Противоположные команды при сложении гасят друг друга.
-                float left  = (kb.aKey.isPressed || kb.leftArrowKey.isPressed)  ? -1f : 0f;
-                float right = (kb.dKey.isPressed || kb.rightArrowKey.isPressed) ?  1f : 0f;
+                float left = (kb.aKey.isPressed || kb.leftArrowKey.isPressed) ? -1f : 0f;
+                float right = (kb.dKey.isPressed || kb.rightArrowKey.isPressed) ? 1f : 0f;
                 return left + right;
             }
         }
 
-        /// <summary>
-        /// Возвращает −1 для W или стрелки вверх, +1 для S или стрелки вниз. Без клавиатуры ось нейтральна.
-        /// </summary>
+        /// <summary>Возвращает +1 для W или стрелки вверх, −1 для S или стрелки вниз. Без клавиатуры ось нейтральна.</summary>
         public float Vertical
         {
             get
@@ -36,11 +31,72 @@ namespace Game.Player
                 var kb = Keyboard.current;
                 if (kb == null) return 0f;
 
-                // Знаки соответствуют ориентации камеры в сцене: нажатие вверх ведёт к уменьшению мировой
-                // X, а не к увеличению высоты Y.
-                float down = (kb.sKey.isPressed || kb.downArrowKey.isPressed) ? 1f : 0f;
-                float up   = (kb.wKey.isPressed || kb.upArrowKey.isPressed)   ?  -1f : 0f;
-                return down + up;
+                float up = (kb.wKey.isPressed || kb.upArrowKey.isPressed) ? 1f : 0f;
+                float down = (kb.sKey.isPressed || kb.downArrowKey.isPressed) ? -1f : 0f;
+                return up + down;
+            }
+        }
+
+        /// <summary>Ускорение включается только при зажатом Shift и движении вперёд (W или стрелка вверх).</summary>
+        public bool Sprint
+        {
+            get
+            {
+                var kb = Keyboard.current;
+                if (kb == null) return false;
+                return (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed) && Vertical > 0f;
+            }
+        }
+
+        /// <summary>Вращение камеры выполняется при удержании правой кнопки мыши.</summary>
+        public bool CameraLookHeld
+        {
+            get
+            {
+                var mouse = Mouse.current;
+                return mouse != null && mouse.rightButton.isPressed;
+            }
+        }
+
+        /// <summary>Прокрутка колеса мыши в текущем кадре; без мыши равна нулю.</summary>
+        public float ZoomDelta
+        {
+            get
+            {
+                var mouse = Mouse.current;
+                return mouse != null ? mouse.scroll.ReadValue().y : 0f;
+            }
+        }
+
+        /// <summary>Экранная позиция указателя; без мыши используется центр экрана.</summary>
+        public Vector2 AimScreenPosition
+        {
+            get
+            {
+                var mouse = Mouse.current;
+                return mouse != null
+                    ? mouse.position.ReadValue()
+                    : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            }
+        }
+
+        /// <summary>Смещение указателя за кадр; без мыши равно нулю.</summary>
+        public Vector2 LookDelta
+        {
+            get
+            {
+                var mouse = Mouse.current;
+                return mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
+            }
+        }
+
+        /// <summary>Огонь ведётся, пока зажата левая кнопка мыши.</summary>
+        public bool FireHeld
+        {
+            get
+            {
+                var mouse = Mouse.current;
+                return mouse != null && mouse.leftButton.isPressed;
             }
         }
     }
