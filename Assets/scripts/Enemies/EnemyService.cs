@@ -116,6 +116,24 @@ namespace Game.Enemies
         /// </summary>
         public void StopSpawning() => _spawning = false;
 
+        /// <summary>Интервал между появлениями в секундах; используется инспектором для расчётных полей.</summary>
+        public float SpawnInterval => _interval;
+
+        /// <summary>Сколько противников этого спавнера сейчас участвует в симуляции.</summary>
+        public int AliveCount => _behaviours.Count;
+
+        /// <summary>Уровень, с которым появятся следующие противники этого спавнера.</summary>
+        public int CurrentEnemyLevel => _currentEnemyLevel;
+
+        /// <summary>Накапливается ли сейчас кадровый таймер появления.</summary>
+        public bool IsSpawning => _spawning;
+
+        /// <summary>
+        /// Выдаёт одного противника немедленно, не дожидаясь интервала. Доступно только после
+        /// <see cref="Compose"/>; при отсутствии пула вызов безопасно ничего не делает.
+        /// </summary>
+        public void SpawnNow() => Spawn();
+
         /// <summary>
         /// Один раз выбирает новый уровень для всех последующих противников до следующего повышения.
         /// </summary>
